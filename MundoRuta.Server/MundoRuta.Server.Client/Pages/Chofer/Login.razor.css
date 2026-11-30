@@ -24,15 +24,14 @@
 }
 
 .cn-login-icon {
-    width: 60px;
+    width: 68px;
     height: 60px;
     border-radius: 16px;
-    background: linear-gradient(135deg, rgba(76, 142, 255, 0.25), rgba(78, 222, 163, 0.2));
-    border: 1px solid rgba(173, 198, 255, 0.3);
-    color: var(--cn-primary);
+    background: #ffffff;
+    padding: 6px 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 1rem;
-    box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }

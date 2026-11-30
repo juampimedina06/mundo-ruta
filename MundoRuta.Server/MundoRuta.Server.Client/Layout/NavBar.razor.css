@@ -36,20 +36,11 @@
     text-decoration: none;
 }
 
-.mr-navbar__logo-box {
-    width: 40px;
-    height: 40px;
-    border-radius: 0.5rem;
-    background-color: #0a2240;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.mr-navbar__logo-img {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
     flex-shrink: 0;
-}
-
-.mr-navbar__logo-icon {
-    color: #6cf8bb;
-    font-size: 24px;
 }
 
 .mr-navbar__brand-copy {

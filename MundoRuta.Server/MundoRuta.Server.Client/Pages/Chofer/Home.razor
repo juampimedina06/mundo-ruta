@@ -7,6 +7,7 @@
 @using MundoRuta.Servicios.Sesion
 @using MundoRuta.Servicios.Realtime
 @using MundoRuta.Server.Client.Components
+@using MundoRuta.Server.Client.Infraestructura
 @inject IChoferServicio ChoferServicio
 @inject SesionEstado Sesion
 @inject IViajeHubService ViajeHubService
@@ -203,11 +204,6 @@
                         @(_viajeActivo != null ? "Viaje Asignado" : "Disponible — Esperando asignación")
                     </span>
                 </div>
-                <span style="width: 1px; height: 14px; background: var(--cn-outline-variant);"></span>
-                <span class="d-flex align-items-center gap-1" style="font-size: 12px; color: var(--cn-on-surface-variant);">
-                    <span class="material-symbols-outlined" style="font-size: 16px; color: var(--cn-primary);">sensors</span>
-                    SignalR conectado
-                </span>
             </div>
         </div>
 
@@ -239,14 +235,13 @@
                                 <span class="cn-display text-truncate" style="font-size: 16px; font-weight: 700; color: var(--cn-text-white);">
                                     @NombreConductor
                                 </span>
-                                <span class="cn-chip cn-chip--sky" style="padding: 2px 7px; font-size: 10px;">Pro</span>
                             </div>
                             <div class="d-flex align-items-center gap-1 mt-1 text-truncate" style="font-size: 12px; color: var(--cn-on-surface-variant);">
-                                <span class="material-symbols-outlined" style="font-size: 15px; color: var(--cn-primary);">local_shipping</span>
+                                <span class="material-symbols-outlined" style="font-size: 15px; color: var(--cn-primary); flex-shrink: 0;">local_shipping</span>
                                 <span class="text-truncate">@(_perfil?.Empresa ?? "Mundo Ruta")</span>
                                 @if (!string.IsNullOrWhiteSpace(_perfil?.Licencia))
                                 {
-                                    <span>• @_perfil.Licencia</span>
+                                    <span style="flex-shrink: 0;">• @_perfil.Licencia</span>
                                 }
                             </div>
                         </div>
@@ -261,31 +256,11 @@
                                     @(_viajeActivo != null ? "VIAJE EN CURSO" : "EN SERVICIO")
                                 </span>
                                 <span class="text-truncate" style="font-size: 11px; color: var(--cn-on-surface-variant);">
-                                    @(_viajeActivo != null ? $"Viaje #{_viajeActivo.Id} • {_viajeActivo.Estado}" : "Disponible — Esperando asignación")
+                                    @(_viajeActivo != null ? $"Viaje #{_viajeActivo.Id} • {EstadosViajeUI.Etiqueta(_viajeActivo.Estado).ToUpperInvariant()}" : "Disponible — Esperando asignación")
                                 </span>
                             </div>
                         </div>
                         <span class="cn-chip cn-chip--emerald" style="font-size: 10px;">Activo</span>
-                    </div>
-
-                    <!-- Barra de Radar Telemático -->
-                    <div class="cn-radar-bar">
-                        <div class="d-flex align-items-center justify-content-between">
-                            <span class="cn-label-caps d-flex align-items-center gap-1">
-                                <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--cn-primary);"></span>
-                                Radar Telemático Activo
-                            </span>
-                            <span class="cn-label-caps" style="color: var(--cn-secondary);">WS OK</span>
-                        </div>
-                        <div class="cn-radar-track">
-                            <div class="cn-radar-fill"></div>
-                        </div>
-                        <div class="d-flex align-items-center justify-content-between" style="font-size: 11px; color: var(--cn-outline);">
-                            <span>Cobertura: 5.0 km</span>
-                            <span style="color: var(--cn-primary); font-weight: 600;">
-                                @(_viajeActivo != null ? "1 despacho activo" : "Listo para despachar")
-                            </span>
-                        </div>
                     </div>
                 </div>
 
@@ -338,7 +313,7 @@
                                 <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--cn-secondary);"></span>
                                 Viaje Asignado #@_viajeActivo.Id
                             </span>
-                            <span class="cn-chip cn-chip--sky">@_viajeActivo.Estado</span>
+                            <span class="cn-chip cn-chip--sky">@EstadosViajeUI.Etiqueta(_viajeActivo.Estado).ToUpperInvariant()</span>
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between gap-2">

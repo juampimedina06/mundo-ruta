@@ -5,6 +5,7 @@
 @using MundoRuta.Servicios.Chofer
 @using MundoRuta.Servicios.Sesion
 @using MundoRuta.Server.Client.Components
+@using MundoRuta.Server.Client.Infraestructura
 @inject IChoferServicio ChoferServicio
 @inject SesionEstado Sesion
 
@@ -204,7 +205,7 @@
                                         Liquidado
                                     </span>
                                 </div>
-                                <span class="cn-chip cn-chip--emerald">@(string.IsNullOrWhiteSpace(v.Estado) ? "Finalizado" : v.Estado)</span>
+                                <span class="cn-chip cn-chip--emerald">@(string.IsNullOrWhiteSpace(v.Estado) ? "FINALIZADO" : EstadosViajeUI.Etiqueta(v.Estado).ToUpperInvariant())</span>
                             </div>
                         </article>
                     }

@@ -49,14 +49,10 @@
     gap: 0.5rem;
 }
 
-.mr-footer__logo-box {
-    width: 36px;
-    height: 36px;
-    border-radius: 0.5rem;
-    background-color: #0a2240;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.mr-footer__logo-img {
+    height: 38px;
+    width: auto;
+    object-fit: contain;
     flex-shrink: 0;
 }
 

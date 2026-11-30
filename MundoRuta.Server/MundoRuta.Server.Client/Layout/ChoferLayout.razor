@@ -23,12 +23,9 @@
                 <div>
                     <a href="/chofer/home" class="cn-sidebar__brand" @onclick="CerrarMenuMovil">
                         <div class="cn-sidebar__logo">
-                            <span class="material-symbols-outlined" style="font-size: 22px;">local_shipping</span>
+                            <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
                         </div>
-                        <div class="d-flex flex-column">
-                            <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">MUNDO RUTA</span>
-                            <span class="cn-label-caps" style="color: var(--cn-primary); margin-top: 2px;">Cabina Pro</span>
-                        </div>
+                        <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
                     </a>
 
                     <div class="cn-sidebar__online">
@@ -100,7 +97,6 @@
                     <div class="d-flex align-items-center gap-3">
                         <div class="d-none d-sm-flex flex-column text-end" style="line-height: 1.15;">
                             <span class="cn-display" style="font-size: 13px; font-weight: 700; color: var(--cn-text-white);">@(Sesion.Nombre ?? "Conductor")</span>
-                            <span class="cn-label-caps" style="color: var(--cn-on-surface-variant);">Rol Conductor</span>
                         </div>
                         <a href="/chofer/perfil" class="cn-driver-chip__avatar" title="Mi Perfil">
                             @ObtenerInicial(Sesion.Nombre)
@@ -120,13 +116,10 @@
             <div class="cn-topbar__inner">
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <a href="/chofer/home" class="cn-brand">
-                        <div class="cn-brand__icon" style="background: linear-gradient(135deg, #feb300 0%, #ee9800 100%); color: #281900; border: none; box-shadow: 0 4px 14px rgba(254, 179, 0, 0.25);">
-                            <span class="cn-display" style="font-weight: 800; font-size: 16px; color: #281900;">MR</span>
+                        <div class="cn-sidebar__logo">
+                            <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
                         </div>
-                        <div class="d-flex flex-column">
-                            <span class="cn-display" style="font-size: 15px; font-weight: 800; color: var(--cn-text-white); line-height: 1.1;">Mundo Ruta</span>
-                            <span style="font-size: 11px; color: var(--cn-on-surface-variant); font-weight: 500;">Consola de Navegación</span>
-                        </div>
+                        <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
                     </a>
 
                     <span class="cn-status-pill cn-status-pill--emerald d-none d-sm-inline-flex">
@@ -151,7 +144,6 @@
                         </div>
                         <div class="d-none d-sm-flex flex-column">
                             <span class="cn-driver-chip__name">@(Sesion.Nombre ?? "Chofer Conectado")</span>
-                            <span class="cn-driver-chip__sub">Conductor</span>
                         </div>
                     </div>
 
@@ -171,16 +163,10 @@
         <header class="cn-topbar">
             <div class="cn-topbar__inner">
                 <a href="/chofer/home" class="cn-brand">
-                    <div class="cn-brand__icon">
-                        <span class="material-symbols-outlined" style="font-size: 22px;">local_shipping</span>
+                    <div class="cn-sidebar__logo">
+                        <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
                     </div>
-                    <div class="d-flex flex-column">
-                        <div class="cn-brand__eyebrow">
-                            <span>Mundo Ruta</span>
-                            <span class="cn-brand__badge">Pro Chofer</span>
-                        </div>
-                        <span class="cn-brand__title">Cabina Conductor</span>
-                    </div>
+                    <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
                 </a>
 
                 <nav class="cn-pill-nav" aria-label="Navegación del conductor">
@@ -210,7 +196,6 @@
                         </div>
                         <div class="d-none d-sm-flex flex-column">
                             <span class="cn-driver-chip__name">@(Sesion.Nombre ?? "Conductor")</span>
-                            <span class="cn-driver-chip__sub">Conductor</span>
                         </div>
                     </div>
 
