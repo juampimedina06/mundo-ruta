@@ -128,6 +128,8 @@
                 </div>
 
                 <div class="pr-topbar__right">
+                    <NotificacionesBell />
+
                     <div class="pr-topbar__profile">
                         <div class="pr-topbar__profile-info">
                             <span class="pr-topbar__profile-name">@(string.IsNullOrWhiteSpace(Sesion.Nombre) ? "Prestador" : Sesion.Nombre)</span>
@@ -158,6 +160,8 @@
             </footer>
         </div>
     </div>
+
+    <ToastContainer />
 </div>
 
 @code {

@@ -10,6 +10,7 @@ namespace MundoRuta.Servicios.Notificaciones
         private const string RutaBase = "api/notificaciones";
         private const string RutaPorUsuario = RutaBase + "/usuario/{0}";
         private const string RutaMarcarLeida = RutaBase + "/{0}/leida";
+        private const string RutaMarcarTodas = RutaBase + "/usuario/{0}/leidas";
 
         private readonly IHttpServices _http;
 
@@ -26,6 +27,11 @@ namespace MundoRuta.Servicios.Notificaciones
         public Task<HttpResp<object>> MarcarComoLeidaAsync(int id)
         {
             return _http.PutAsync(string.Format(RutaMarcarLeida, id));
+        }
+
+        public Task<HttpResp<object>> MarcarTodasComoLeidasAsync(int usuarioId)
+        {
+            return _http.PutAsync(string.Format(RutaMarcarTodas, usuarioId));
         }
     }
 }

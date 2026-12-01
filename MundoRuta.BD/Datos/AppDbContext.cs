@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using MundoRuta.BD.Datos.Entity;
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,7 @@ namespace MundoRuta.BD.Datos
         public DbSet<Calificacion> Calificaciones { get; set; }
         public DbSet<Chat> Chats { get; set; }
         public DbSet<Mensaje> Mensajes { get; set; }
+        public DbSet<Notificacion> Notificaciones { get; set; }
         public DbSet<ConfiguracionSistema> ConfiguracionesSistema { get; set; }
 
         public AppDbContext(DbContextOptions options) : base(options)
@@ -131,6 +132,20 @@ namespace MundoRuta.BD.Datos
                 .HasOne(c => c.Viaje)
                 .WithMany()
                 .HasForeignKey(c => c.IdViaje)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Notificacion>()
+                .HasOne(n => n.Usuario)
+                .WithMany()
+                .HasForeignKey(n => n.UsuarioId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Notificacion>()
+                .HasOne(n => n.Prestador)
+                .WithMany()
+                .HasForeignKey(n => n.PrestadorId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         }
 

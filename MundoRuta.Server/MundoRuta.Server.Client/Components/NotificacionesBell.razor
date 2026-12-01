@@ -1,0 +1,207 @@
+@implements IAsyncDisposable
+@inject INotificacionServicio Notificaciones
+@inject IViajeHubService Hub
+@inject SesionEstado Sesion
+@inject NavigationManager Navegacion
+
+<div class="mr-bell">
+    <button type="button"
+            class="mr-bell__boton"
+            @onclick="AlternarDropdown"
+            aria-label="Notificaciones"
+            aria-expanded="@_dropdownAbierto">
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        @if (_noLeidas > 0)
+        {
+            <span class="mr-bell__badge" aria-label="@(_noLeidas.ToString() + " notificaciones sin leer")">@_noLeidas</span>
+        }
+    </button>
+
+    @if (_dropdownAbierto)
+    {
+        <div class="mr-bell__cortina" @onclick="CerrarDropdown"></div>
+        <div class="mr-bell__panel" role="dialog" aria-label="Notificaciones">
+            <div class="mr-bell__cabecera">
+                <strong>Notificaciones</strong>
+                <button type="button"
+                        class="mr-bell__marcar-todas"
+                        @onclick="MarcarTodasAsync"
+                        disabled="@(_noLeidas == 0 || _marcando)">
+                    @(_marcando ? "Marcando..." : "Marcar todas como leídas")
+                </button>
+            </div>
+
+            @if (_notificaciones.Count == 0)
+            {
+                <p class="mr-bell__vacio">No tenés notificaciones.</p>
+            }
+            else
+            {
+                <ul class="mr-bell__lista">
+                    @foreach (NotificacionDTO notificacion in _notificaciones)
+                    {
+                        <li class="mr-bell__item @(notificacion.Leida ? string.Empty : "mr-bell__item--no-leida")">
+                            <button type="button" class="mr-bell__item-boton" @onclick="() => AbrirAsync(notificacion)">
+                                <span class="mr-bell__punto" aria-hidden="true"></span>
+                                <span class="mr-bell__detalle">
+                                    <span class="mr-bell__titulo">@notificacion.Titulo</span>
+                                    <span class="mr-bell__mensaje">@notificacion.Mensaje</span>
+                                    <time class="mr-bell__fecha" datetime="@notificacion.FechaCreacion.ToString("s")">
+                                        @notificacion.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+                                    </time>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<NotificacionDTO> _notificaciones = new List<NotificacionDTO>();
+    private int _noLeidas;
+    private bool _dropdownAbierto;
+    private bool _marcando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Sesion.CambioSesion += AlCambiarSesion;
+        Hub.NuevaNotificacionRecibida += AlRecibirNotificacion;
+
+        try
+        {
+            await Hub.IniciarConexionAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("No se pudo iniciar el hub para notificaciones: " + ex.Message);
+        }
+
+        await CargarAsync();
+    }
+
+    private void AlCambiarSesion()
+    {
+        _ = InvokeAsync(CargarAsync);
+    }
+
+    private void AlRecibirNotificacion(NotificacionDTO notificacion)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (_notificaciones.Any(n => n.Id == notificacion.Id))
+            {
+                return;
+            }
+
+            _notificaciones.Insert(0, notificacion);
+            ActualizarContador();
+            StateHasChanged();
+        });
+    }
+
+    private async Task CargarAsync()
+    {
+        _dropdownAbierto = false;
+        _notificaciones.Clear();
+        _noLeidas = 0;
+
+        if (Sesion.EstaLogueado)
+        {
+            HttpResp<List<NotificacionDTO>> respuesta = await Notificaciones.ObtenerPorUsuarioAsync(Sesion.Id);
+            if (!respuesta.Error && respuesta.Respuesta is not null)
+            {
+                _notificaciones.AddRange(respuesta.Respuesta);
+                ActualizarContador();
+            }
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void AlternarDropdown()
+    {
+        _dropdownAbierto = !_dropdownAbierto;
+    }
+
+    private void CerrarDropdown()
+    {
+        _dropdownAbierto = false;
+    }
+
+    private async Task MarcarTodasAsync()
+    {
+        if (!Sesion.EstaLogueado || _noLeidas == 0 || _marcando)
+        {
+            return;
+        }
+
+        _marcando = true;
+        try
+        {
+            HttpResp<object> respuesta = await Notificaciones.MarcarTodasComoLeidasAsync(Sesion.Id);
+            if (!respuesta.Error)
+            {
+                foreach (NotificacionDTO notificacion in _notificaciones)
+                {
+                    notificacion.Leida = true;
+                }
+
+                ActualizarContador();
+            }
+        }
+        finally
+        {
+            _marcando = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task AbrirAsync(NotificacionDTO notificacion)
+    {
+        CerrarDropdown();
+
+        if (!notificacion.Leida)
+        {
+            HttpResp<object> respuesta = await Notificaciones.MarcarComoLeidaAsync(notificacion.Id);
+            if (!respuesta.Error)
+            {
+                notificacion.Leida = true;
+                ActualizarContador();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+
+        Navegar(notificacion.UrlAccion);
+    }
+
+    private void Navegar(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        string destino = url.Trim();
+        if (!destino.StartsWith('/'))
+        {
+            destino = "/" + destino;
+        }
+
+        Navegacion.NavigateTo(destino);
+    }
+
+    private void ActualizarContador()
+    {
+        _noLeidas = _notificaciones.Count(n => !n.Leida);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Sesion.CambioSesion -= AlCambiarSesion;
+        Hub.NuevaNotificacionRecibida -= AlRecibirNotificacion;
+        return ValueTask.CompletedTask;
+    }
+}
