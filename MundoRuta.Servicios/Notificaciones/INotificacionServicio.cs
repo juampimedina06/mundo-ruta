@@ -10,5 +10,7 @@ namespace MundoRuta.Servicios.Notificaciones
         Task<HttpResp<List<NotificacionDTO>>> ObtenerPorUsuarioAsync(int usuarioId);
 
         Task<HttpResp<object>> MarcarComoLeidaAsync(int id);
+
+        Task<HttpResp<object>> MarcarTodasComoLeidasAsync(int usuarioId);
     }
 }

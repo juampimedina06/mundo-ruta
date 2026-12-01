@@ -96,6 +96,8 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-3">
+                        <NotificacionesBell />
+
                         <div class="d-none d-sm-flex flex-column text-end" style="line-height: 1.15;">
                             <span class="cn-display" style="font-size: 13px; font-weight: 700; color: var(--cn-text-white);">@(Sesion.Nombre ?? "Conductor")</span>
                         </div>
@@ -130,6 +132,8 @@
                 </div>
 
                 <div class="cn-topbar__right">
+                    <NotificacionesBell />
+
                     <a href="/chofer/home" class="cn-btn cn-btn--ghost" style="padding: 0.45rem 0.85rem; font-size: 12px;">
                         <span class="material-symbols-outlined" style="font-size: 17px;">arrow_back</span>
                         <span>Cabina</span>
@@ -186,6 +190,8 @@
                 </nav>
 
                 <div class="cn-topbar__right">
+                    <NotificacionesBell />
+
                     <div class="cn-status-pill">
                         <span class="cn-pulse-dot"></span>
                         <span>En Servicio</span>
@@ -211,6 +217,8 @@
             @Body
         </main>
     }
+
+    <ToastContainer />
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>

@@ -34,6 +34,8 @@
         <div class="mr-navbar__acciones">
             @if (Sesion.EstaLogueado)
             {
+                <NotificacionesBell />
+
                 <div class="mr-navbar__user-wrap">
                     <div class="mr-navbar__user-info">
                         <span class="mr-navbar__user-name">@Sesion.Nombre</span>

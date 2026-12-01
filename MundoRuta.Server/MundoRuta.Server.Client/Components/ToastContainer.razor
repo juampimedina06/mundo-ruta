@@ -1,0 +1,183 @@
+@implements IAsyncDisposable
+@inject IViajeHubService Hub
+@inject SesionEstado Sesion
+@inject NavigationManager Navegacion
+
+<div class="mr-toasts" aria-live="polite" aria-atomic="false">
+    @foreach (ToastItem toast in _toasts)
+    {
+        <div class="mr-toast" role="status">
+            <button type="button" class="mr-toast__contenido" @onclick="() => IrA(toast)">
+                <span class="material-symbols-outlined mr-toast__icono" aria-hidden="true">@toast.Icono</span>
+                <span class="mr-toast__texto">
+                    <strong>@toast.Titulo</strong>
+                    <span>@toast.Mensaje</span>
+                </span>
+            </button>
+            <button type="button" class="mr-toast__cerrar" @onclick="() => CerrarAsync(toast)" aria-label="Cerrar aviso">×</button>
+        </div>
+    }
+</div>
+
+@code {
+    private const int DuracionMilisegundos = 5000;
+
+    private readonly List<ToastItem> _toasts = new List<ToastItem>();
+    private readonly HashSet<string> _claves = new HashSet<string>(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Hub.NuevaNotificacionRecibida += AlRecibirNotificacion;
+        Hub.NuevoMensajeChat += AlRecibirMensaje;
+
+        try
+        {
+            await Hub.IniciarConexionAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("No se pudo iniciar el hub para avisos: " + ex.Message);
+        }
+    }
+
+    private void AlRecibirNotificacion(NotificacionDTO notificacion)
+    {
+        string? url = NormalizarUrl(notificacion.UrlAccion);
+        _ = AgregarAsync("notificacion-" + notificacion.Id, notificacion.Titulo, notificacion.Mensaje, "notifications", url);
+    }
+
+    private void AlRecibirMensaje(NuevoMensajeChatDTO mensaje)
+    {
+        if (!Sesion.EstaLogueado || mensaje.IdEmisor == Sesion.Id)
+        {
+            return;
+        }
+
+        string? url = ObtenerUrlChat(mensaje.IdViaje);
+        _ = AgregarAsync("mensaje-" + mensaje.IdMensaje, "Nuevo mensaje", mensaje.Contenido, "chat_bubble", url);
+    }
+
+    private async Task AgregarAsync(string clave, string titulo, string mensaje, string icono, string? url)
+    {
+        if (!_claves.Add(clave))
+        {
+            return;
+        }
+
+        CancellationTokenSource origen = new CancellationTokenSource();
+        ToastItem toast = new ToastItem
+        {
+            Clave = clave,
+            Titulo = titulo,
+            Mensaje = mensaje,
+            Icono = icono,
+            Url = url,
+            Origen = origen
+        };
+
+        await InvokeAsync(() =>
+        {
+            _toasts.Add(toast);
+            StateHasChanged();
+        });
+
+        _ = OcultarTrasAsync(toast);
+    }
+
+    private async Task OcultarTrasAsync(ToastItem toast)
+    {
+        try
+        {
+            await Task.Delay(DuracionMilisegundos, toast.Origen.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await CerrarAsync(toast);
+    }
+
+    private async Task CerrarAsync(ToastItem toast)
+    {
+        if (!toast.Origen.IsCancellationRequested)
+        {
+            toast.Origen.Cancel();
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (_toasts.Remove(toast))
+            {
+                _claves.Remove(toast.Clave);
+                StateHasChanged();
+            }
+        });
+
+        toast.Origen.Dispose();
+    }
+
+    private void IrA(ToastItem toast)
+    {
+        if (string.IsNullOrWhiteSpace(toast.Url))
+        {
+            return;
+        }
+
+        Navegacion.NavigateTo(toast.Url);
+        _ = CerrarAsync(toast);
+    }
+
+    private static string? NormalizarUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        string destino = url.Trim();
+        return destino.StartsWith('/') ? destino : "/" + destino;
+    }
+
+    private string? ObtenerUrlChat(int idViaje)
+    {
+        if (idViaje <= 0)
+        {
+            return null;
+        }
+
+        return Sesion.TieneRol(Roles.Chofer)
+            ? "/chofer/viaje-activo/" + idViaje
+            : "/viajes/" + idViaje;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Hub.NuevaNotificacionRecibida -= AlRecibirNotificacion;
+        Hub.NuevoMensajeChat -= AlRecibirMensaje;
+
+        foreach (ToastItem toast in _toasts)
+        {
+            if (!toast.Origen.IsCancellationRequested)
+            {
+                toast.Origen.Cancel();
+            }
+
+            toast.Origen.Dispose();
+        }
+
+        _toasts.Clear();
+        _claves.Clear();
+        return ValueTask.CompletedTask;
+    }
+
+    private sealed class ToastItem
+    {
+        public string Clave { get; init; } = string.Empty;
+        public string Titulo { get; init; } = string.Empty;
+        public string Mensaje { get; init; } = string.Empty;
+        public string Icono { get; init; } = string.Empty;
+        public string? Url { get; init; }
+        public CancellationTokenSource Origen { get; init; } = new CancellationTokenSource();
+    }
+}

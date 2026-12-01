@@ -1,12 +1,15 @@
-﻿using System.Linq;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
+using MundoRuta.Server.Hubs;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
+using MundoRuta.Shared.DTO.Realtime;
 
 namespace MundoRuta.Server.Controllers
 {
@@ -16,16 +19,22 @@ namespace MundoRuta.Server.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IMensajeRepositorio _mensajeRepo;
-        private readonly IChatRepositorio _chatRepo; 
+        private readonly IChatRepositorio _chatRepo;
+        private readonly IHubContext<ViajeHub> _hubContext;
 
         // Estados en los que el viaje está en curso y el chat queda habilitado.
         private static readonly string[] EstadosActivos = { "asignado", "carga-subida", "en-transito", "llegada-destino" };
 
-        public ChatController(AppDbContext context, IMensajeRepositorio mensajeRepo, IChatRepositorio chatRepo)
+        public ChatController(
+            AppDbContext context,
+            IMensajeRepositorio mensajeRepo,
+            IChatRepositorio chatRepo,
+            IHubContext<ViajeHub> hubContext)
         {
             _context = context;
             _mensajeRepo = mensajeRepo;
             _chatRepo = chatRepo;
+            _hubContext = hubContext;
         }
 
         // La BD guarda los estados en dos formatos ("ASIGNADO" y "Carga-subida"), por eso se normalizan antes de comparar.
@@ -85,7 +94,21 @@ namespace MundoRuta.Server.Controllers
                 EnviadoEn = DateTime.Now
             };
 
-            await _mensajeRepo. CrearMensaje(mensaje); 
+            Mensaje guardado = await _mensajeRepo.CrearMensaje(mensaje);
+
+            NuevoMensajeChatDTO evento = new NuevoMensajeChatDTO
+            {
+                IdMensaje = guardado.Id,
+                IdChat = chat.Id,
+                IdViaje = viajeId,
+                IdEmisor = guardado.IdEmisor ?? 0,
+                IdDestinatario = guardado.IdDestinatario,
+                Contenido = guardado.Contenido,
+                EnviadoEn = guardado.EnviadoEn
+            };
+
+            await _hubContext.Clients.Group("pasajero_" + viaje.IdPasajero).SendAsync("NuevoMensajeChat", evento);
+            await _hubContext.Clients.Group("chofer_" + idChoferUsuario).SendAsync("NuevoMensajeChat", evento);
 
             return Ok(new { mensaje = "Mensaje enviado correctamente." });
         }
