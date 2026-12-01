@@ -4,6 +4,7 @@ using MundoRuta.Servicios.Auth;
 using MundoRuta.Servicios.Chofer;
 using MundoRuta.Servicios.Prestador;
 using MundoRuta.Servicios.Flota;
+using MundoRuta.Servicios.Notificaciones;
 using MundoRuta.Servicios.Realtime;
 using MundoRuta.Servicios.ServiciosHTTP;
 using MundoRuta.Servicios.Sesion;
@@ -35,6 +36,7 @@ namespace MundoRuta.Servicios.Extensions
             services.AddScoped<IVehiculoServicio, VehiculoServicio>();
             services.AddScoped<IChoferServicio, ChoferServicio>();
             services.AddScoped<IAdminServicio, AdminServicio>();
+            services.AddScoped<INotificacionServicio, NotificacionServicio>();
             services.AddScoped<IViajeHubService, ViajeHubService>();
             services.AddScoped<IViajePasajeroServicio, ViajePasajeroServicio>();
 

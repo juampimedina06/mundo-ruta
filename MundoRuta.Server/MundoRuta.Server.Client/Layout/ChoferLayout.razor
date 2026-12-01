@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject SesionPersistencia Persistencia
+@inject GrupoRolHubCoordinador Coordinador
 @inject SesionEstado Sesion
 @inject NavigationManager Navegacion
 @implements IDisposable
@@ -247,6 +248,7 @@
         }
 
         await Persistencia.RestaurarAsync();
+        await Coordinador.SincronizarAsync();
         StateHasChanged();
     }
 

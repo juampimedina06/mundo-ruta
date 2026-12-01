@@ -7,5 +7,6 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.Services.AddMundoRutaServicios(new Uri(builder.HostEnvironment.BaseAddress));
 
 builder.Services.AddScoped<SesionPersistencia>();
+builder.Services.AddScoped<GrupoRolHubCoordinador>();
 
 await builder.Build().RunAsync();
