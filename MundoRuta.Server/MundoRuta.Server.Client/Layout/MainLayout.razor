@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject SesionPersistencia Persistencia
+@inject GrupoRolHubCoordinador Coordinador
 
 <div class="mr-app">
     <NavBar />
@@ -26,6 +27,7 @@
         }
 
         await Persistencia.RestaurarAsync();
+        await Coordinador.SincronizarAsync();
         StateHasChanged();
     }
 }

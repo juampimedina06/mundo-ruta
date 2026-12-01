@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
+using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
 
 namespace MundoRuta.Servicios.Realtime
@@ -23,6 +24,8 @@ namespace MundoRuta.Servicios.Realtime
         public event Action<EstadoViajeActualizadoDTO>? EstadoViajeActualizado;
 
         public event Action<NuevoMensajeChatDTO>? NuevoMensajeChat;
+
+        public event Action<NotificacionDTO>? NuevaNotificacionRecibida;
 
         public bool EstaConectado => _hubConnection?.State == HubConnectionState.Connected;
 
@@ -100,6 +103,7 @@ namespace MundoRuta.Servicios.Realtime
                 _hubConnection.On<ViajeAsignadoDTO>("ViajeAsignado", viaje => ViajeAsignado?.Invoke(viaje));
                 _hubConnection.On<EstadoViajeActualizadoDTO>("EstadoViajeActualizado", estado => EstadoViajeActualizado?.Invoke(estado));
                 _hubConnection.On<NuevoMensajeChatDTO>("NuevoMensajeChat", mensaje => NuevoMensajeChat?.Invoke(mensaje));
+                _hubConnection.On<NotificacionDTO>("NuevaNotificacion", notificacion => NuevaNotificacionRecibida?.Invoke(notificacion));
 
                 try
                 {

@@ -1,3 +1,4 @@
+using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
 
 namespace MundoRuta.Servicios.Realtime
@@ -15,6 +16,8 @@ namespace MundoRuta.Servicios.Realtime
         event Action<EstadoViajeActualizadoDTO>? EstadoViajeActualizado;
 
         event Action<NuevoMensajeChatDTO>? NuevoMensajeChat;
+
+        event Action<NotificacionDTO>? NuevaNotificacionRecibida;
 
         Task IniciarConexionAsync(CancellationToken cancellationToken = default);
 
