@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        @if (error is not null)
+        @if (error is not null && !_modalAltaAbierto && _choferEditando is null && _choferAEliminar is null)
         {
             <div class="pr-alert pr-alert--error">
                 <div class="d-flex align-items-center gap-2">
@@ -303,6 +303,19 @@
 
                 <!-- Modal Form Body -->
                 <form class="pr-modal__body" @onsubmit="CrearChofer" @onsubmit:preventDefault>
+                    @if (error is not null)
+                    {
+                        <div class="pr-alert pr-alert--error mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="material-symbols-outlined text-[20px]">error</span>
+                                <span>@error</span>
+                            </div>
+                            <button type="button" class="pr-icon-btn pr-icon-btn--danger" @onclick="() => error = null">
+                                <span class="material-symbols-outlined text-[18px]">close</span>
+                            </button>
+                        </div>
+                    }
+
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="pr-label" for="alta-cuit">
@@ -346,7 +359,7 @@
                             </label>
                             <input id="alta-tel"
                                    class="pr-input"
-                                   type="number"
+                                   type="tel"
                                    placeholder="1148201122"
                                    required
                                    @bind="nuevoChofer.Telefono" />
@@ -452,6 +465,19 @@
                 </div>
 
                 <form class="pr-modal__body" @onsubmit="GuardarEdicionChofer" @onsubmit:preventDefault>
+                    @if (error is not null)
+                    {
+                        <div class="pr-alert pr-alert--error mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="material-symbols-outlined text-[20px]">error</span>
+                                <span>@error</span>
+                            </div>
+                            <button type="button" class="pr-icon-btn pr-icon-btn--danger" @onclick="() => error = null">
+                                <span class="material-symbols-outlined text-[18px]">close</span>
+                            </button>
+                        </div>
+                    }
+
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
                             <label class="pr-label" for="edit-licencia">
@@ -521,6 +547,18 @@
                 </div>
 
                 <div class="pr-modal__body">
+                    @if (error is not null)
+                    {
+                        <div class="pr-alert pr-alert--error mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="material-symbols-outlined text-[20px]">error</span>
+                                <span>@error</span>
+                            </div>
+                            <button type="button" class="pr-icon-btn pr-icon-btn--danger" @onclick="() => error = null">
+                                <span class="material-symbols-outlined text-[18px]">close</span>
+                            </button>
+                        </div>
+                    }
                     <p class="text-muted mb-0" style="font-size: 14px;">
                         Si el chofer tiene viajes en tránsito asignados, la operación no se podrá realizar hasta que finalicen.
                     </p>
@@ -692,7 +730,7 @@
         nuevoChofer.Cuit = $"20-{dniBase}-{cuitVerif}";
         nuevoChofer.Nombre = nombre.Nombre;
         nuevoChofer.Apellido = apellido.Apellido;
-        nuevoChofer.Telefono = Random.Shared.Next(113000000, 119999999);
+        nuevoChofer.Telefono = Random.Shared.Next(113000000, 119999999).ToString();
         nuevoChofer.Licencia = $"{catLic}-{dniBase}";
         nuevoChofer.Estado = "DISPONIBLE";
         nuevoChofer.Email = $"{nombre.Slug}.{apellido.Slug}{sufijo}@mundoruta.com";
@@ -703,11 +741,13 @@
 
     private void CerrarModalAlta()
     {
+        error = null;
         _modalAltaAbierto = false;
     }
 
     private void CerrarModalSiBackdrop()
     {
+        error = null;
         _modalAltaAbierto = false;
     }
 
@@ -734,6 +774,7 @@
     {
         if (!enviando)
         {
+            error = null;
             _choferEditando = null;
         }
     }
@@ -790,6 +831,7 @@
     {
         if (!enviando)
         {
+            error = null;
             _choferAEliminar = null;
         }
     }
@@ -921,7 +963,7 @@
             return "El email es obligatorio y debe ser válido.";
         if (string.IsNullOrWhiteSpace(nuevoChofer.Password))
             return "La contraseña es obligatoria.";
-        if (nuevoChofer.Telefono <= 0)
+        if (string.IsNullOrWhiteSpace(nuevoChofer.Telefono))
             return "El teléfono es obligatorio.";
         if (string.IsNullOrWhiteSpace(nuevoChofer.Cuit))
             return "El CUIT es obligatorio.";
@@ -935,7 +977,7 @@
         Apellido = string.Empty,
         Licencia = string.Empty,
         Estado = "DISPONIBLE",
-        Telefono = 0,
+        Telefono = string.Empty,
         Cuit = string.Empty,
         Email = string.Empty,
         Password = string.Empty

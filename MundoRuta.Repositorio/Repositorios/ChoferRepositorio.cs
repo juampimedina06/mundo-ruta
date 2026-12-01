@@ -27,7 +27,7 @@ namespace MundoRuta.Repositorio.Repositorios
                 Estado = "APROBADO",
                 Cuit = dto.Cuit,
                 RazonSocial = "",
-                Telefono = dto.Telefono.ToString()
+                Telefono = dto.Telefono ?? string.Empty
             };
 
             var chofer = new Chofer
@@ -36,7 +36,8 @@ namespace MundoRuta.Repositorio.Repositorios
                 Apellido = dto.Apellido,
                 Licencia = dto.Licencia,
                 Estado = dto.Estado,
-                IdPrestador = dto.IdPrestador
+                IdPrestador = dto.IdPrestador,
+                Telefono = dto.Telefono
             };
 
             using var transaction = await context.Database.BeginTransactionAsync();

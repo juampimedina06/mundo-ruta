@@ -208,6 +208,10 @@ namespace MundoRuta.Server.Controllers
         [HttpPut("configuracion/recargo-acompanante")]
         public async Task<IActionResult> SetRecargoAcompanante(ConfiguracionRecargoDTO dto)
         {
+            if (dto.PorcentajeRecargoAcompanante < 0 || dto.PorcentajeRecargoAcompanante > 100)
+            {
+                return BadRequest("El porcentaje de recargo debe estar entre 0 y 100");
+            }
             var config = await _context.ConfiguracionesSistema.FirstOrDefaultAsync(c => c.Clave == "RECARGO_ACOMPANANTE_PORCENTAJE");
             if (config == null)
             {

@@ -1,4 +1,14 @@
-.mr-badge {
+.mr-badge--buscando,
+.mr-badge--asignado,
+.mr-badge--en-transito,
+.mr-badge--carga-subida,
+.mr-badge--llegada-destino,
+.mr-badge--finalizado,
+.mr-badge--aprobado,
+.mr-badge--cancelado,
+.mr-badge--rechazado,
+.mr-badge--contraofertado,
+.mr-badge--pendiente {
     color: #fff;
 }
 .mr-badge--buscando {
