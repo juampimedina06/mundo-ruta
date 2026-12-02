@@ -633,7 +633,10 @@ public class PrestadorController : ControllerBase
                 : NombreCompleto(viaje.Chofer.Nombre, viaje.Chofer.Apellido),
             IdVehiculo = viaje.IdVehiculo > 0 ? viaje.IdVehiculo : null,
             Patente = viaje.Vehiculo?.Patente,
-            Marca = viaje.Vehiculo?.Marca
+            Marca = viaje.Vehiculo?.Marca,
+            LatitudActualChofer = viaje.LatitudActualChofer,
+            LongitudActualChofer = viaje.LongitudActualChofer,
+            UltimaActualizacionGps = viaje.UltimaActualizacionGps
         };
     }
 

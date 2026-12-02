@@ -50,5 +50,10 @@ namespace MundoRuta.Shared.DTO
 
         // Calificación
         public bool CalificadoPorPasajero { get; set; }
+
+        // Ubicación del chofer
+        public double? LatitudActualChofer { get; set; }
+        public double? LongitudActualChofer { get; set; }
+        public DateTime? UltimaActualizacionGps { get; set; }
     }
 }

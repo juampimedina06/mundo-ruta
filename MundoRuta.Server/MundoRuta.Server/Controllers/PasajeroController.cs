@@ -259,7 +259,10 @@ namespace MundoRuta.Server.Controllers
                 IdVehiculo = v.IdVehiculo,
                 Patente = v.Vehiculo?.Patente,
                 Marca = v.Vehiculo?.Marca,
-                CalificadoPorPasajero = v.CalificadoPorPasajero
+                CalificadoPorPasajero = v.CalificadoPorPasajero,
+                LatitudActualChofer = v.LatitudActualChofer,
+                LongitudActualChofer = v.LongitudActualChofer,
+                UltimaActualizacionGps = v.UltimaActualizacionGps
             };
 
             return Ok(dto);

@@ -81,7 +81,11 @@ namespace MundoRuta.Server.Controllers
                 TelefonoPasajero = viaje.Pasajero?.Telefono,
                 IdChofer = chofer.Id,
                 IdPrestador = viaje.IdUsuario,
-                NombrePrestador = nombrePrestador
+                NombrePrestador = nombrePrestador,
+                LatitudActualChofer = viaje.LatitudActualChofer,
+                LongitudActualChofer = viaje.LongitudActualChofer,
+                UltimaActualizacionGps = viaje.UltimaActualizacionGps
+
             };
 
             return Ok(dto);
@@ -118,6 +122,85 @@ namespace MundoRuta.Server.Controllers
             await NotificarEstadoAsync(viaje, $"Estado avanzado correctamente a: {viaje.Estado}");
             return Ok(new { mensaje = $"Estado avanzado correctamente a: {viaje.Estado}", estado = viaje.Estado });
         }
+
+        // Cada cuántos segundos como mínimo se guarda la posición en SQL Server.
+        private const int SegundosEntreGuardadosGps = 5;
+
+        // PUT api/chofer/viajes/{id}/ubicacion
+        [HttpPut("viajes/{id}/ubicacion")]
+        public async Task<ActionResult> ActualizarUbicacion(int id, [FromBody] UbicacionGpsDTO dto)
+        {
+            Viaje? viaje = await _context.Viajes
+                .Include(v => v.Chofer)
+                .FirstOrDefaultAsync(v => v.Id == id);
+
+            if (viaje == null)
+            {
+                return NotFound("Viaje no encontrado.");
+            }
+
+            // Solo se acepta GPS si el viaje está en curso (asignado, carga-subida, en-transito o llegada-destino).
+            string estadoActual = EstadosViaje.Normalizar(viaje.Estado);
+            bool estaActivo = EstadosViaje.Activos
+                .Any(a => EstadosViaje.Normalizar(a) == estadoActual);
+
+            if (!estaActivo)
+            {
+                return BadRequest("El viaje no está en curso para reportar GPS.");
+            }
+
+            DateTime ahora = DateTime.Now;
+
+            // Throttling: solo escribimos en la base si pasaron N segundos desde el último guardado.
+            bool debeGuardar = viaje.UltimaActualizacionGps == null
+                || (ahora - viaje.UltimaActualizacionGps.Value).TotalSeconds >= SegundosEntreGuardadosGps;
+
+            if (debeGuardar)
+            {
+                viaje.LatitudActualChofer = dto.Latitud;
+                viaje.LongitudActualChofer = dto.Longitud;
+                viaje.UltimaActualizacionGps = ahora;
+
+                if (viaje.Chofer != null)
+                {
+                    viaje.Chofer.UltimaLatitud = dto.Latitud;
+                    viaje.Chofer.UltimaLongitud = dto.Longitud;
+                    viaje.Chofer.UltimaConexionGps = ahora;
+                }
+
+                await _context.SaveChangesAsync();
+            }
+
+            UbicacionChoferActualizadoDTO eventoGps = new UbicacionChoferActualizadoDTO
+            {
+                IdViaje = viaje.Id,
+                IdChofer = viaje.IdChofer ?? dto.IdChofer,
+                Latitud = dto.Latitud,
+                Longitud = dto.Longitud,
+                Rumbo = dto.Rumbo,
+                VelocidadKmh = dto.VelocidadKmh,
+                FechaHora = ahora
+            };
+
+            // La retransmisión por SignalR va SIEMPRE, se haya guardado o no en la base.
+            await _hubContext.Clients.Group($"viaje_{viaje.Id}")
+                .SendAsync("UbicacionChoferActualizada", eventoGps);
+
+            if (viaje.IdPasajero > 0)
+            {
+                await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}")
+                    .SendAsync("UbicacionChoferActualizada", eventoGps);
+            }
+
+            if (viaje.IdUsuario > 0)
+            {
+                await _hubContext.Clients.Group($"prestador_{viaje.IdUsuario}")
+                    .SendAsync("UbicacionChoferActualizada", eventoGps);
+            }
+
+            return Ok(eventoGps);
+        }
+
 
         // POST viajes/{id}/validar-entrega: Valida DNI y finaliza el viaje
         [HttpPost("viajes/{id}/validar-entrega")]

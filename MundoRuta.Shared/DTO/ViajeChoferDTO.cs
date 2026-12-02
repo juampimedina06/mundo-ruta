@@ -23,5 +23,10 @@ namespace MundoRuta.Shared.DTO
         public int IdChofer { get; set; }
         public int IdPrestador { get; set; }
         public string? NombrePrestador { get; set; }
+
+        // Ubicación del chofer
+        public double? LatitudActualChofer { get; set; }
+        public double? LongitudActualChofer { get; set; }
+        public DateTime? UltimaActualizacionGps { get; set; }
     }
 }

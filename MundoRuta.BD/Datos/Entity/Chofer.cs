@@ -18,4 +18,9 @@ public class Chofer : EntidadBase
     public string? Telefono { get; set; }
     public string? FotoPerfil { get; set; }
 
+    // Ubicación del chofer
+    public double? UltimaLatitud { get; set; }
+    public double? UltimaLongitud { get; set; }
+    public DateTime? UltimaConexionGps { get; set; }
+
 }
