@@ -49,6 +49,7 @@ builder.Services.AddScoped<IMensajeRepositorio, MensajeRepositorio>();
 builder.Services.AddScoped<IOfertaViajeRepositorio, OfertaViajeRepositorio>();
 builder.Services.AddScoped<IConfiguracionSistemaRepositorio, ConfiguracionSistemaRepositorio>();
 builder.Services.AddScoped<ILiquidacionRepositorio, LiquidacionRepositorio>();
+builder.Services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
 #endregion
 
 
