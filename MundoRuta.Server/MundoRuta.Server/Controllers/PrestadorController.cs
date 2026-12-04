@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Hubs;
@@ -21,7 +22,7 @@ public class PrestadorController : ControllerBase
     private readonly IVehiculoRepositorio _vehiculoRepositorio;
     private readonly IOfertaViajeRepositorio _ofertaViajeRepositorio;
     private readonly ICalificacionRepositorio _calificacionRepositorio;
-    private readonly MundoRuta.BD.Datos.AppDbContext _context;
+    private readonly AppDbContext _context;
     private readonly IHubContext<ViajeHub> _hubContext;
     private readonly INotificacionEmisor _notificador;
 
