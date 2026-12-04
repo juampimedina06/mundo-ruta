@@ -7,6 +7,7 @@ using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Hubs;
+using MundoRuta.Servicios.Notificaciones;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
@@ -15,12 +16,15 @@ namespace MundoRuta.Server.Controllers
 {
     [Route("api/chat")]
     [ApiController]
+
+
     public class ChatController : ControllerBase
     {
         private readonly AppDbContext _context;
         private readonly IMensajeRepositorio _mensajeRepo;
         private readonly IChatRepositorio _chatRepo;
         private readonly IHubContext<ViajeHub> _hubContext;
+     
 
         // Estados en los que el viaje está en curso y el chat queda habilitado.
         private static readonly string[] EstadosActivos = { "asignado", "carga-subida", "en-transito", "llegada-destino" };
@@ -49,19 +53,57 @@ namespace MundoRuta.Server.Controllers
             return EstadosActivos.Contains(normalizado);
         }
 
+
+        private async Task CrearYEmitirNotificacionAsync(
+         int idUsuarioDestino,
+         string titulo,
+         string mensaje,
+         string tipo,
+         string urlAccion)
+        {
+            if (idUsuarioDestino <= 0) return;
+
+            Notificacion notif = new Notificacion
+            {
+                UsuarioId = idUsuarioDestino,
+                Titulo = titulo,
+                Mensaje = mensaje,
+                Tipo = tipo,
+                UrlAccion = urlAccion,
+                Leida = false,
+                FechaCreacion = DateTime.Now
+            };
+
+            _context.Notificaciones.Add(notif);
+            await _context.SaveChangesAsync();
+
+            await _hubContext.Clients.Group($"usuario_{idUsuarioDestino}")
+                .SendAsync("NuevaNotificacion", new
+                {
+                    Id = notif.Id,
+                    UsuarioId = notif.UsuarioId,
+                    Titulo = notif.Titulo,
+                    Mensaje = notif.Mensaje,
+                    Tipo = notif.Tipo,
+                    UrlAccion = notif.UrlAccion,
+                    Leida = notif.Leida,
+                    FechaCreacion = notif.FechaCreacion
+                });
+        }
+
+
+
         [HttpPost("viajes/{viajeId}/mensajes")]
-        public async Task<ActionResult> EnviarMensaje(int viajeId, [FromBody] CrearMensajeDTO dto)
+        public async Task<ActionResult> EnviarMensaje(int viajeId, CrearMensajeDTO dto)
         {
             var viaje = await _context.Viajes.FindAsync(viajeId);
             if (viaje == null) return NotFound("Viaje no encontrado.");
-
 
             var estadosActivos = EstadosViaje.Activos;
             if (!estadosActivos.Contains(viaje.Estado))
             {
                 return BadRequest(new { mensaje = "El chat está deshabilitado. El viaje no se encuentra en curso." });
             }
-
 
             var chat = await _chatRepo.ObtenerPorViajeId(viajeId);
             if (chat == null)
@@ -70,6 +112,7 @@ namespace MundoRuta.Server.Controllers
                 await _chatRepo.CrearChat(nuevoChat);
                 chat = nuevoChat;
             }
+
             if (dto.IdEmisor == viaje.IdPasajero && viaje.IdChofer == null)
                 throw new InvalidOperationException("El viaje todavía no tiene chofer asignado.");
 
@@ -84,18 +127,18 @@ namespace MundoRuta.Server.Controllers
                              ? (idChoferUsuario > 0 ? idChoferUsuario : viaje.IdUsuario)
                              : viaje.IdPasajero;
 
-
             var mensaje = new Mensaje
             {
                 IdChat = chat.Id,
                 IdEmisor = dto.IdEmisor,
-                IdDestinatario   = idReceptor,
+                IdDestinatario = idReceptor,
                 Contenido = dto.Contenido,
                 EnviadoEn = DateTime.Now
             };
 
             Mensaje guardado = await _mensajeRepo.CrearMensaje(mensaje);
 
+            // 1. Emitir el mensaje en vivo (después de guardar)
             NuevoMensajeChatDTO evento = new NuevoMensajeChatDTO
             {
                 IdMensaje = guardado.Id,
@@ -107,11 +150,28 @@ namespace MundoRuta.Server.Controllers
                 EnviadoEn = guardado.EnviadoEn
             };
 
-            await _hubContext.Clients.Group("pasajero_" + viaje.IdPasajero).SendAsync("NuevoMensajeChat", evento);
-            await _hubContext.Clients.Group("chofer_" + idChoferUsuario).SendAsync("NuevoMensajeChat", evento);
+            await _hubContext.Clients.Group($"viaje_{viajeId}")
+                .SendAsync("NuevoMensajeChat", evento);
+
+            // 2. Persistir y emitir la notificación al receptor
+            string resumen = dto.Contenido.Length > 60 ? dto.Contenido.Substring(0, 60) + "..." : dto.Contenido;
+            string urlAccion = dto.IdEmisor == viaje.IdPasajero
+                ? $"/chofer/viaje-activo/{viajeId}"
+                : $"/viajes/{viajeId}";
+
+            await CrearYEmitirNotificacionAsync(
+            idUsuarioDestino: idReceptor,
+           titulo: $"Nuevo mensaje en Viaje #MR-{viajeId}",
+            mensaje: resumen,
+            tipo: "CHAT",
+            urlAccion: urlAccion);
+
 
             return Ok(new { mensaje = "Mensaje enviado correctamente." });
         }
+
+
+
 
         [HttpGet("viajes/{viajeId}/mensajes")]
         public async Task<ActionResult> ObtenerMensajes(int viajeId)

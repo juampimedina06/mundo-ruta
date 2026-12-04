@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
 using MundoRuta.Shared.DTO;
@@ -11,6 +13,7 @@ namespace MundoRuta.Servicios.Realtime
         private readonly ILogger<ViajeHubService> _logger;
         private readonly SemaphoreSlim _connectionLock = new SemaphoreSlim(1, 1);
         private HubConnection? _hubConnection;
+        private bool _usarEndpointHttpUbicacion;
         private bool _disposed;
 
         private const string HubPath = "hubs/viaje";
@@ -26,6 +29,8 @@ namespace MundoRuta.Servicios.Realtime
         public event Action<NuevoMensajeChatDTO>? NuevoMensajeChat;
 
         public event Action<NotificacionDTO>? NuevaNotificacionRecibida;
+
+        public event Action<UbicacionChoferActualizadoDTO>? UbicacionChoferActualizada;
 
         public bool EstaConectado => _hubConnection?.State == HubConnectionState.Connected;
 
@@ -104,6 +109,7 @@ namespace MundoRuta.Servicios.Realtime
                 _hubConnection.On<EstadoViajeActualizadoDTO>("EstadoViajeActualizado", estado => EstadoViajeActualizado?.Invoke(estado));
                 _hubConnection.On<NuevoMensajeChatDTO>("NuevoMensajeChat", mensaje => NuevoMensajeChat?.Invoke(mensaje));
                 _hubConnection.On<NotificacionDTO>("NuevaNotificacion", notificacion => NuevaNotificacionRecibida?.Invoke(notificacion));
+                _hubConnection.On<UbicacionChoferActualizadoDTO>("UbicacionChoferActualizada", ubicacion => UbicacionChoferActualizada?.Invoke(ubicacion));
 
                 try
                 {
@@ -184,6 +190,34 @@ namespace MundoRuta.Servicios.Realtime
         public Task SalirDePrestadoresDisponibles(CancellationToken cancellationToken = default)
         {
             return InvocarAsync("SalirDePrestadoresDisponibles", cancellationToken);
+        }
+
+        public async Task ReportarUbicacionAsync(UbicacionGpsDTO dto, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+
+            if (!_usarEndpointHttpUbicacion)
+            {
+                try
+                {
+                    await IniciarConexionAsync(cancellationToken);
+                    if (_hubConnection is not null && _hubConnection.State == HubConnectionState.Connected)
+                    {
+                        await _hubConnection.InvokeAsync("ReportarUbicacion", dto, cancellationToken);
+                        return;
+                    }
+                }
+                catch (HubException)
+                {
+                    // Si el backend implementa el reporte vía ChoferController en vez del Hub, usamos el endpoint REST.
+                    _usarEndpointHttpUbicacion = true;
+                }
+            }
+
+            if (dto.IdViaje > 0)
+            {
+                await _httpClient.PutAsJsonAsync($"api/chofer/viajes/{dto.IdViaje}/ubicacion", dto, cancellationToken);
+            }
         }
 
         private async Task InvocarAsync(string metodo, CancellationToken cancellationToken)

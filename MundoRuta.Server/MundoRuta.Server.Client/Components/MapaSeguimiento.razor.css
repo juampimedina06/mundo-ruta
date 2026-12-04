@@ -1,0 +1,343 @@
+.mr-mapa-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background-color: #ffffff;
+}
+
+.mr-mapa-canvas-box {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    background-color: #e9effa;
+    overflow: hidden;
+}
+
+@media (min-width: 768px) {
+    .mr-mapa-canvas-box {
+        height: 450px;
+    }
+}
+
+.mr-mapa-wrapper--compacto .mr-mapa-canvas-box {
+    height: 290px;
+    border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.mr-mapa-leaflet {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+/* Badge de estado GPS flotante */
+.mr-mapa-status-pill {
+    position: absolute;
+    top: 0.75rem;
+    left: 3.25rem;
+    z-index: 450;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    color: #1e3a8a;
+    pointer-events: none;
+}
+
+.mr-mapa-status-pill__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.mr-mapa-status-pill--live {
+    color: #065f46;
+}
+
+.mr-mapa-status-pill--live .mr-mapa-status-pill__dot {
+    background-color: #10b981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    animation: mr-gps-pulse 1.8s ease-out infinite;
+}
+
+.mr-mapa-status-pill--waiting {
+    color: #9a3412;
+}
+
+.mr-mapa-status-pill--waiting .mr-mapa-status-pill__dot {
+    background-color: #f59e0b;
+}
+
+.mr-mapa-status-pill--offline {
+    color: #475569;
+}
+
+.mr-mapa-status-pill--offline .mr-mapa-status-pill__dot {
+    background-color: #94a3b8;
+}
+
+/* Controles flotantes del mapa */
+.mr-mapa-controls {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 450;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.mr-mapa-ctrl-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    color: #1e3a8a;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.mr-mapa-ctrl-btn:hover:not(:disabled) {
+    background-color: #eaedff;
+    transform: translateY(-1px);
+}
+
+.mr-mapa-ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.mr-mapa-ctrl-btn .material-symbols-outlined {
+    font-size: 19px;
+}
+
+/* Banner inferior cuando aún no llegó señal GPS */
+.mr-mapa-waiting-banner {
+    position: absolute;
+    left: 50%;
+    bottom: 0.85rem;
+    transform: translateX(-50%);
+    z-index: 450;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9999px;
+    background-color: rgba(10, 34, 64, 0.9);
+    color: #ffffff;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: calc(100% - 1.5rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 18px rgba(10, 34, 64, 0.25);
+    pointer-events: none;
+}
+
+.mr-mapa-waiting-banner__icon {
+    font-size: 16px;
+    color: #6cf8bb;
+    flex-shrink: 0;
+}
+
+/* Telemetría GPS debajo del mapa */
+.mr-mapa-telemetry {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background-color: #f8faff;
+    border-top: 1px solid #e2e8f0;
+}
+
+@media (min-width: 768px) {
+    .mr-mapa-telemetry {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.mr-mapa-wrapper--compacto .mr-mapa-telemetry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.75rem;
+    border-radius: 0 0 0.75rem 0.75rem;
+}
+
+.mr-mapa-tele-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.mr-mapa-tele-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #475569;
+}
+
+.mr-mapa-tele-icon {
+    font-size: 14px;
+    color: #1e3a8a;
+}
+
+.mr-mapa-tele-value {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0a2240;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mr-mapa-tele-sub {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: #006c49;
+    margin-left: 0.25rem;
+}
+
+.mr-mapa-tele-coords {
+    font-family: 'Inter', ui-monospace, SFMono-Regular, monospace;
+    font-size: 12px;
+}
+
+.mr-mapa-tnum {
+    font-variant-numeric: tabular-nums;
+}
+
+.mr-mapa-progress-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mr-mapa-mini-bar {
+    flex: 1;
+    height: 7px;
+    background-color: #dbe4ff;
+    border-radius: 9999px;
+    overflow: hidden;
+    min-width: 48px;
+}
+
+.mr-mapa-mini-bar__fill {
+    height: 100%;
+    background: linear-gradient(90deg, #006c49, #fd761a);
+    border-radius: 9999px;
+    transition: width 0.6s ease-out;
+}
+
+/* Marcadores personalizados de Leaflet (inyectados en DOM dinámico) */
+::deep .mr-map-pin-wrapper,
+::deep .mr-map-truck-wrapper {
+    background: transparent;
+    border: none;
+}
+
+::deep .mr-map-pin {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(10, 34, 64, 0.35);
+    border: 2.5px solid #ffffff;
+}
+
+::deep .mr-map-pin span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #ffffff;
+}
+
+::deep .mr-map-pin--origen {
+    background-color: #006c49;
+}
+
+::deep .mr-map-pin--destino {
+    width: 24px;
+    height: 24px;
+    background-color: #0a2240;
+}
+
+::deep .mr-map-truck {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+::deep .mr-map-truck__pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: rgba(16, 185, 129, 0.38);
+    animation: mr-truck-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+::deep .mr-map-truck__badge {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #0a2240;
+    border: 2.5px solid #6cf8bb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(10, 34, 64, 0.45);
+}
+
+::deep .mr-map-popup {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 12px;
+    color: #0a2240;
+}
+
+@keyframes mr-truck-ping {
+    0% {
+        transform: scale(0.75);
+        opacity: 0.75;
+    }
+    75%, 100% {
+        transform: scale(1.45);
+        opacity: 0;
+    }
+}
+
+@keyframes mr-gps-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    }
+}
