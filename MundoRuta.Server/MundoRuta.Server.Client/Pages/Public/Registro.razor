@@ -6,32 +6,31 @@
 <PageTitle>Crear cuenta | Mundo Ruta</PageTitle>
 
 <div class="mr-register-page">
-    <!-- Fondos de profundidad ambiental (glows difuminados) -->
-    <div class="mr-glow mr-glow--left" aria-hidden="true"></div>
-    <div class="mr-glow mr-glow--right" aria-hidden="true"></div>
-
     <div class="mr-register-container">
         <div class="mr-register-card">
+            <!-- Selector de Modo coincidente con Login -->
+            <div class="mr-auth-tabs">
+                <a class="mr-auth-tab" href="@ObtenerLoginUrl()">
+                    Iniciar sesión
+                </a>
+                <div class="mr-auth-tab mr-auth-tab--active">
+                    Registrarse
+                </div>
+            </div>
+
             <!-- Encabezado -->
             <div class="mr-header">
-                <div class="mr-header__pill">
-                    <span class="mr-header__pill-dot"></span>
-                    <span class="mr-header__pill-text">Plataforma Logística</span>
-                </div>
-                <h1 class="mr-header__title">Crea tu cuenta</h1>
-                <p class="mr-header__subtitle">Únete a la red líder de logística y fletes en tiempo real</p>
+                <h1 class="mr-header__title">Creá tu cuenta</h1>
+                <p class="mr-header__subtitle">Elegí tu perfil y completá tus datos para operar en Mundo Ruta.</p>
             </div>
 
             <!-- Stepper Indicator -->
             <div class="mr-stepper">
-                <span class="mr-stepper__title">Selecciona tu perfil</span>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="RellenarDatosSimulados">
-                        <span class="material-symbols-outlined" style="font-size: 16px;">auto_fix_high</span>
-                        <span>Rellenar prueba</span>
-                    </button>
-                    <span class="mr-stepper__badge">Paso 1 de 2</span>
-                </div>
+                <span class="mr-stepper__title">Tipo de cuenta</span>
+                <button type="button" class="mr-btn-demo" @onclick="RellenarDatosSimulados">
+                    <span class="material-symbols-outlined" style="font-size: 15px;">auto_fix_high</span>
+                    <span>Rellenar prueba</span>
+                </button>
             </div>
 
             <!-- Selector Interactivo de Perfil -->
@@ -261,7 +260,7 @@
 
             <!-- Link Iniciar Sesión -->
             <div class="mr-card-footer">
-                <span>¿Ya tienes cuenta?</span>
+                <span>¿Ya tenés cuenta?</span>
                 <a class="mr-card-footer__link" href="@ObtenerLoginUrl()">Iniciar sesión</a>
             </div>
         </div>

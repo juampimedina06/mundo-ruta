@@ -3,11 +3,11 @@
     top: 0;
     z-index: 100;
     width: 100%;
-    background-color: rgba(248, 249, 255, 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
-    border-bottom: 1px solid rgba(211, 228, 254, 0.6);
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .mr-navbar__inner {
@@ -125,18 +125,18 @@
 
 .mr-navbar__nav ::deep .mr-navbar__link:hover,
 .mr-navbar__nav .mr-navbar__link:hover {
-    color: #0b1c30;
-    background-color: #e5eeff;
+    color: #0b1f3a;
+    background-color: #f1f5f9;
     text-decoration: none;
 }
 
 .mr-navbar__nav ::deep .mr-navbar__link.active {
     font-family: 'Manrope', var(--mr-fuente-titulos), sans-serif;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 24px;
-    color: #000b1f;
-    background-color: #dce9ff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    color: #0b1f3a;
+    background-color: #eff6ff;
 }
 
 .mr-navbar__acciones {
@@ -155,16 +155,16 @@
     border-radius: 0.5rem;
     font-family: 'Inter', var(--mr-fuente-cuerpo), sans-serif;
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 600;
     line-height: 20px;
-    color: #000b1f;
+    color: #0b1f3a;
     text-decoration: none;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .mr-navbar__btn-login:hover {
-    background-color: #dce9ff;
-    color: #0b1c30;
+    background-color: #f1f5f9;
+    color: #0b1f3a;
     text-decoration: none;
 }
 
@@ -178,21 +178,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.5rem 1.5rem;
+    padding: 0.5rem 1.35rem;
     border-radius: 0.5rem;
-    background-color: #006c49;
+    background-color: #0b1f3a;
     color: #ffffff;
     font-family: 'Manrope', var(--mr-fuente-titulos), sans-serif;
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
-    box-shadow: 0 1px 3px 0 rgba(10, 34, 64, 0.05);
+    box-shadow: 0 1px 2px rgba(11, 31, 58, 0.14);
     text-decoration: none;
-    transition: background-color 0.15s ease, transform 0.15s ease;
+    transition: background-color 0.15s ease;
 }
 
 .mr-navbar__btn-register:hover {
-    background-color: #005236;
+    background-color: #16345e;
     color: #ffffff;
     text-decoration: none;
 }

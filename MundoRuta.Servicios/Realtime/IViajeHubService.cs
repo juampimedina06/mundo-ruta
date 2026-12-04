@@ -47,11 +47,10 @@ namespace MundoRuta.Servicios.Realtime
 
         Task SalirDePrestadoresDisponibles(CancellationToken cancellationToken = default);
 
-<<<<<<< HEAD
         Task UnirseAUsuario(int idUsuario, CancellationToken cancellationToken = default);
+
         Task SalirDeUsuario(int idUsuario, CancellationToken cancellationToken = default);
-=======
+
         Task ReportarUbicacionAsync(UbicacionGpsDTO dto, CancellationToken cancellationToken = default);
->>>>>>> origin/develop
     }
 }
