@@ -124,6 +124,8 @@ namespace MundoRuta.Servicios.Realtime
             }
         }
 
+
+
         public Task UnirseAViaje(int viajeId, CancellationToken cancellationToken = default)
         {
             return InvocarAsync("UnirseAViaje", viajeId, cancellationToken);
@@ -245,6 +247,16 @@ namespace MundoRuta.Servicios.Realtime
             {
                 _connectionLock.Release();
             }
+        }
+
+        public Task UnirseAUsuario(int idUsuario, CancellationToken cancellationToken = default)
+        {
+            return InvocarAsync("UnirseAUsuario", idUsuario, cancellationToken);
+        }
+
+        public Task SalirDeUsuario(int idUsuario, CancellationToken cancellationToken = default)
+        {
+            return InvocarAsync("SalirDeUsuario", idUsuario, cancellationToken);
         }
     }
 }

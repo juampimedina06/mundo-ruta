@@ -6,6 +6,8 @@ using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Client.Pages;
 using MundoRuta.Server.Components;
+using MundoRuta.Server.Servicios;
+using MundoRuta.Servicios.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +51,8 @@ builder.Services.AddScoped<IMensajeRepositorio, MensajeRepositorio>();
 builder.Services.AddScoped<IOfertaViajeRepositorio, OfertaViajeRepositorio>();
 builder.Services.AddScoped<IConfiguracionSistemaRepositorio, ConfiguracionSistemaRepositorio>();
 builder.Services.AddScoped<ILiquidacionRepositorio, LiquidacionRepositorio>();
+builder.Services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
+builder.Services.AddScoped<INotificacionEmisor, NotificacionEmisor>();
 #endregion
 
 
