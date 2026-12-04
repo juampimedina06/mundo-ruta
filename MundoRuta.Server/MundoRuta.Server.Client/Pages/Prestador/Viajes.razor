@@ -1,7 +1,7 @@
 @page "/prestador/viajes"
 @layout PrestadorLayout
 @using System.Globalization
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IPrestadorServicio PrestadorServicio
 @inject IViajeHubService Hub
 @inject SesionEstado Sesion
@@ -333,8 +333,8 @@
     <!-- 5. Modal Detalle del Viaje -->
     @if (_detalleAbierto)
     {
-        <div class="pr-modal-backdrop" @onclick="CerrarDetalle">
-            <div class="pr-modal" style="max-width: 680px;" @onclick:stopPropagation>
+        <div class="pr-modal-backdrop" @onclick="CerrarDetalleAsync">
+            <div class="pr-modal" style="max-width: 780px;" @onclick:stopPropagation>
                 <div class="pr-modal__stripe"></div>
 
                 <div class="pr-modal__header">
@@ -345,7 +345,7 @@
                         <h2 class="pr-modal__title">Detalle de Operación #@_viajeDetalleId</h2>
                         <p class="pr-modal__subtitle">Telemetría, asignación y manifiesto de carga del servicio.</p>
                     </div>
-                    <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" @onclick="CerrarDetalle">
+                    <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" @onclick="CerrarDetalleAsync">
                         <span class="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
@@ -375,6 +375,43 @@
                     else if (_detalle is ViajeDetalladoDTO detalle)
                     {
                         <div class="d-flex flex-column gap-3">
+                            @if (MostrarMapaDetalle)
+                            {
+                                <!-- Seguimiento GPS en Vivo de la Unidad Asignada -->
+                                <div class="rounded-xl border bg-white overflow-hidden">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 border-bottom"
+                                         style="background-color: var(--pr-surface-subtle);">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="material-symbols-outlined text-[18px] text-primary">local_shipping</span>
+                                            <span class="fw-bold text-dark" style="font-family: var(--pr-font-display); font-size: 14px;">
+                                                Ubicación en Vivo de la Unidad Asignada
+                                            </span>
+                                        </div>
+                                        <span class="pr-tag pr-tag--emerald d-inline-flex align-items-center gap-1">
+                                            <span class="pr-pulse-dot" style="width: 6px; height: 6px;"></span>
+                                            <span>@(string.IsNullOrWhiteSpace(detalle.Patente) ? "Unidad en ruta" : $"{detalle.Patente} · {TextoOpcional(detalle.Marca)}")</span>
+                                        </span>
+                                    </div>
+
+                                    <MapaSeguimiento ViajeId="@detalle.Id"
+                                                     Origen="@detalle.Origen"
+                                                     Destino="@detalle.Destino"
+                                                     Estado="@detalle.Estado"
+                                                     NombreChofer="@detalle.NombreChofer"
+                                                     PatenteVehiculo="@detalle.Patente"
+                                                     LatitudOrigen="@detalle.LatitudOrigen"
+                                                     LongitudOrigen="@detalle.LongitudOrigen"
+                                                     LatitudDestino="@detalle.LatitudDestino"
+                                                     LongitudDestino="@detalle.LongitudDestino"
+                                                     LatitudActualChofer="@_latitudDetalleChofer"
+                                                     LongitudActualChofer="@_longitudDetalleChofer"
+                                                     UltimaSenalGps="@_ultimaSenalDetalleGps"
+                                                     ConexionTiempoRealActiva="@_tiempoRealActivo"
+                                                     ProgresoRespaldo="@ObtenerProgresoPorEtapa(detalle.Estado)"
+                                                     Compacto="true" />
+                                </div>
+                            }
+
                             <!-- Recorrido Block -->
                             <div class="p-3 rounded-xl bg-surface-subtle border" style="background-color: var(--pr-surface-subtle);">
                                 <div class="fw-bold text-dark mb-2" style="font-family: var(--pr-font-display);">Ruta y Recorrido</div>
@@ -460,7 +497,7 @@
                 </div>
 
                 <div class="pr-modal__footer">
-                    <button type="button" class="pr-btn pr-btn--navy" @onclick="CerrarDetalle">
+                    <button type="button" class="pr-btn pr-btn--navy" @onclick="CerrarDetalleAsync">
                         Cerrar
                     </button>
                 </div>
@@ -487,11 +524,20 @@
     private bool _suscripcionesActivas;
 
     private int _viajeDetalleId;
+    private int _viajeGrupoDetalleId;
     private bool _detalleAbierto;
     private bool _cargandoDetalle;
     private string? _errorDetalle;
     private ViajeDetalladoDTO? _detalle;
+    private double? _latitudDetalleChofer;
+    private double? _longitudDetalleChofer;
+    private DateTime? _ultimaSenalDetalleGps;
     private int? _registrandoPagoId;
+
+    private bool MostrarMapaDetalle =>
+        _detalle is not null
+        && (EstadosViajeUI.Coincide(_detalle.Estado, EstadosViaje.EnTransito)
+            || CalculadorRutaGps.EsCoordenadaValida(_latitudDetalleChofer, _longitudDetalleChofer));
 
     private async Task RegistrarPagoRapidoAsync(ViajePrestadorDTO viaje)
     {
@@ -616,6 +662,7 @@
         {
             Hub.EstadoViajeActualizado += AlCambiarEstado;
             Hub.ViajeAsignado += AlAsignarViaje;
+            Hub.UbicacionChoferActualizada += AlActualizarUbicacionDetalle;
             Hub.EstadoConexionCambiado += AlCambiarConexion;
             _suscripcionesActivas = true;
         }
@@ -637,21 +684,33 @@
 
     private async Task AbrirDetalleAsync(int viajeId)
     {
+        if (_viajeGrupoDetalleId > 0 && _viajeGrupoDetalleId != viajeId)
+        {
+            await SalirGrupoDetalleAsync();
+        }
+
         _viajeDetalleId = viajeId;
         _detalleAbierto = true;
         _detalle = null;
+        _latitudDetalleChofer = null;
+        _longitudDetalleChofer = null;
+        _ultimaSenalDetalleGps = null;
         _errorDetalle = null;
         _cargandoDetalle = true;
         StateHasChanged();
 
         await CargarDetalleAsync(viajeId);
+        await UnirseGrupoDetalleAsync(viajeId);
     }
 
-    private async Task CargarDetalleAsync(int viajeId)
+    private async Task CargarDetalleAsync(int viajeId, bool mostrarCargando = true)
     {
-        _cargandoDetalle = true;
-        _errorDetalle = null;
-        StateHasChanged();
+        if (mostrarCargando)
+        {
+            _cargandoDetalle = true;
+            _errorDetalle = null;
+            StateHasChanged();
+        }
 
         HttpResp<ViajeDetalladoDTO> respuesta = await PrestadorServicio.ObtenerDetalleViajeAsync(Sesion.Id, viajeId);
 
@@ -666,10 +725,108 @@
         else
         {
             _detalle = respuesta.Respuesta;
+            SincronizarUbicacionDetalleDesdeDto();
         }
 
         _cargandoDetalle = false;
         StateHasChanged();
+    }
+
+    private void SincronizarUbicacionDetalleDesdeDto()
+    {
+        if (_detalle is null)
+        {
+            return;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(_detalle.LatitudActualChofer, _detalle.LongitudActualChofer))
+        {
+            bool tieneSenalMasReciente = _ultimaSenalDetalleGps.HasValue
+                && _detalle.UltimaActualizacionGps.HasValue
+                && _ultimaSenalDetalleGps.Value > _detalle.UltimaActualizacionGps.Value;
+
+            if (!tieneSenalMasReciente)
+            {
+                _latitudDetalleChofer = _detalle.LatitudActualChofer;
+                _longitudDetalleChofer = _detalle.LongitudActualChofer;
+                if (_detalle.UltimaActualizacionGps.HasValue)
+                {
+                    _ultimaSenalDetalleGps = _detalle.UltimaActualizacionGps;
+                }
+            }
+        }
+    }
+
+    private async Task UnirseGrupoDetalleAsync(int viajeId)
+    {
+        if (viajeId <= 0 || !_detalleAbierto)
+        {
+            return;
+        }
+
+        try
+        {
+            await Hub.IniciarConexionAsync();
+            await Hub.UnirseAViaje(viajeId);
+            _viajeGrupoDetalleId = viajeId;
+            _tiempoRealActivo = Hub.EstaConectado;
+            StateHasChanged();
+        }
+        catch
+        {
+            _tiempoRealActivo = false;
+        }
+    }
+
+    private async Task SalirGrupoDetalleAsync()
+    {
+        int viajeSalir = _viajeGrupoDetalleId;
+        _viajeGrupoDetalleId = 0;
+
+        if (viajeSalir <= 0 || !Hub.EstaConectado)
+        {
+            return;
+        }
+
+        try
+        {
+            await Hub.SalirDeViaje(viajeSalir);
+        }
+        catch
+        {
+        }
+    }
+
+    private void AlActualizarUbicacionDetalle(UbicacionChoferActualizadoDTO ubicacion)
+    {
+        if (!_detalleAbierto || ubicacion.IdViaje != _viajeDetalleId)
+        {
+            return;
+        }
+
+        if (!CalculadorRutaGps.EsCoordenadaValida(ubicacion.Latitud, ubicacion.Longitud))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            _latitudDetalleChofer = ubicacion.Latitud;
+            _longitudDetalleChofer = ubicacion.Longitud;
+            _ultimaSenalDetalleGps = ubicacion.FechaHora == default
+                ? DateTime.Now
+                : ubicacion.FechaHora;
+            _tiempoRealActivo = Hub.EstaConectado;
+
+            if (_detalle is not null)
+            {
+                _detalle.LatitudActualChofer = ubicacion.Latitud;
+                _detalle.LongitudActualChofer = ubicacion.Longitud;
+                _detalle.UltimaActualizacionGps = _ultimaSenalDetalleGps;
+            }
+
+            StateHasChanged();
+        });
     }
 
     private void AlCambiarEstado(EstadoViajeActualizadoDTO estado)
@@ -688,7 +845,7 @@
 
             if (_detalleAbierto && _viajeDetalleId == estado.IdViaje)
             {
-                await CargarDetalleAsync(estado.IdViaje);
+                await CargarDetalleAsync(estado.IdViaje, mostrarCargando: false);
             }
 
             StateHasChanged();
@@ -729,6 +886,12 @@
                 try
                 {
                     await Hub.UnirseAPrestador(Sesion.Id);
+                    if (_detalleAbierto && _viajeDetalleId > 0)
+                    {
+                        await Hub.UnirseAViaje(_viajeDetalleId);
+                        _viajeGrupoDetalleId = _viajeDetalleId;
+                    }
+
                     await CargarAsync();
                 }
                 catch
@@ -758,12 +921,36 @@
         _estadoFiltro = EstadosViajeUI.Todos;
     }
 
-    private void CerrarDetalle()
+    private async Task CerrarDetalleAsync()
     {
         _detalleAbierto = false;
         _detalle = null;
+        _latitudDetalleChofer = null;
+        _longitudDetalleChofer = null;
+        _ultimaSenalDetalleGps = null;
         _errorDetalle = null;
         _cargandoDetalle = false;
+
+        await SalirGrupoDetalleAsync();
+    }
+
+    private static int ObtenerProgresoPorEtapa(string? estado)
+    {
+        EtapaViaje? etapa = EstadosViajeUI.ObtenerEtapa(estado);
+        if (!etapa.HasValue)
+        {
+            return EstadosViajeUI.Termino(estado) ? 100 : 0;
+        }
+
+        return etapa.Value switch
+        {
+            EtapaViaje.Buscando => 15,
+            EtapaViaje.Asignado => 35,
+            EtapaViaje.CargaSubida => 50,
+            EtapaViaje.EnTransito => 65,
+            EtapaViaje.LlegadaDestino => 100,
+            _ => 65
+        };
     }
 
     private static bool CoincideBusqueda(ViajePrestadorDTO viaje, string busqueda)
@@ -835,11 +1022,18 @@
         return valor ? "Sí" : "No";
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Sesion.CambioSesion -= AlCambiarSesion;
-        Hub.EstadoViajeActualizado -= AlCambiarEstado;
-        Hub.ViajeAsignado -= AlAsignarViaje;
-        Hub.EstadoConexionCambiado -= AlCambiarConexion;
+        if (_suscripcionesActivas)
+        {
+            Hub.EstadoViajeActualizado -= AlCambiarEstado;
+            Hub.ViajeAsignado -= AlAsignarViaje;
+            Hub.UbicacionChoferActualizada -= AlActualizarUbicacionDetalle;
+            Hub.EstadoConexionCambiado -= AlCambiarConexion;
+            _suscripcionesActivas = false;
+        }
+
+        await SalirGrupoDetalleAsync();
     }
 }
