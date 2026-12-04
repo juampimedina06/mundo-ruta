@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Server.Hubs;
+using MundoRuta.Server.Servicios;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
@@ -16,11 +17,13 @@ namespace MundoRuta.Server.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IHubContext<ViajeHub> _hubContext;
+        private readonly INotificacionEmisor _notificador;
 
-        public ChoferController(AppDbContext context, IHubContext<ViajeHub> hubContext)
+        public ChoferController(AppDbContext context, IHubContext<ViajeHub> hubContext, INotificacionEmisor notificador)
         {
             _context = context;
             _hubContext = hubContext;
+            _notificador = notificador;
         }
 
         private async Task<Chofer?> ResolverChoferAsync(int id)
@@ -116,6 +119,20 @@ namespace MundoRuta.Server.Controllers
 
             await _context.SaveChangesAsync();
             await NotificarEstadoAsync(viaje, $"Estado avanzado correctamente a: {viaje.Estado}");
+
+            string textoEtapa = EstadosViaje.Normalizar(viaje.Estado) switch
+            {
+                "carga-subida" => $"Viaje #MR-{viaje.Id}: carga subida",
+                "en-transito" => $"Viaje #MR-{viaje.Id}: en tránsito",
+                "llegada-destino" => $"Viaje #MR-{viaje.Id}: llegada a destino",
+                _ => string.Empty
+            };
+
+            if (!string.IsNullOrEmpty(textoEtapa))
+            {
+                await NotificarEtapaAsync(viaje, textoEtapa);
+            }
+
             return Ok(new { mensaje = $"Estado avanzado correctamente a: {viaje.Estado}", estado = viaje.Estado });
         }
 
@@ -170,6 +187,9 @@ namespace MundoRuta.Server.Controllers
 
             await _context.SaveChangesAsync();
             await NotificarEstadoAsync(viaje, "Entrega validada exitosamente. Viaje finalizado.");
+
+            await NotificarEtapaAsync(viaje, $"Viaje #MR-{viaje.Id} finalizado");
+
             return Ok(new { mensaje = "Entrega validada exitosamente. Viaje finalizado." });
         }
 
@@ -291,5 +311,22 @@ namespace MundoRuta.Server.Controllers
                 await _hubContext.Clients.Group($"chofer_{viaje.IdChofer}").SendAsync("EstadoViajeActualizado", estadoDto);
             }
         }
+
+
+
+
+        private async Task NotificarEtapaAsync(Viaje viaje, string texto)
+        {
+            string titulo = "Estado del viaje";
+            string url = $"/viajes/{viaje.Id}";
+
+            await _notificador.CrearYEmitirAsync(viaje.IdPasajero, titulo, texto, "VIAJE", url);
+            await _notificador.CrearYEmitirAsync(viaje.IdUsuario, titulo, texto, "VIAJE", url);
+        }
+
+
+
+
+
     }
 }

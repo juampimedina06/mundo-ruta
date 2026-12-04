@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio.Repositorios;
+using MundoRuta.Server.Servicios;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using System.Globalization;
@@ -20,8 +21,9 @@ namespace MundoRuta.Server.Controllers
         private readonly IChoferRepositorio _choferRepositorio;
         private readonly IVehiculoRepositorio _vehiculoRepositorio;
         private readonly AppDbContext _context;
+        private readonly INotificacionEmisor _notificador;
 
-        public AdminController(IUsuarioRepositorio usuarioRepositorio, IViajeRepositorio viajeRepositorio, ILiquidacionRepositorio liquidacionRepositorio, ICalificacionRepositorio calificacionRepositorio, IChoferRepositorio choferRepositorio, IVehiculoRepositorio vehiculoRepositorio, AppDbContext context)
+        public AdminController(IUsuarioRepositorio usuarioRepositorio, IViajeRepositorio viajeRepositorio, ILiquidacionRepositorio liquidacionRepositorio, ICalificacionRepositorio calificacionRepositorio, IChoferRepositorio choferRepositorio, IVehiculoRepositorio vehiculoRepositorio, AppDbContext context, INotificacionEmisor notificador)
         {
             _usuarioRepositorio = usuarioRepositorio;
             _viajeRepositorio = viajeRepositorio;
@@ -30,6 +32,7 @@ namespace MundoRuta.Server.Controllers
             _choferRepositorio = choferRepositorio;
             _vehiculoRepositorio = vehiculoRepositorio;
             _context = context;
+            _notificador = notificador;
         }
 
         [HttpGet("prestadores-pendientes")] // api/admin/prestadores-pendientes
@@ -58,6 +61,13 @@ namespace MundoRuta.Server.Controllers
 
             prestador.Estado = "APROBADO";
             await _usuarioRepositorio.Update(prestador);
+
+            await _notificador.CrearYEmitirAsync(
+                prestador.Id,
+                "Cuenta aprobada",
+                "Tu cuenta fue aprobada. Ya podés operar en la plataforma.",
+                "CUENTA",
+                "/");
 
             return Ok(new { mensaje = "Prestador aprobado correctamente" });
         }
@@ -91,6 +101,16 @@ namespace MundoRuta.Server.Controllers
             if (!actualizado)
             {
                 return NotFound(new { mensaje = "Prestador no encontrado" });
+            }
+
+            if (string.Equals(dto.Estado, EstadosPrestador.Aprobado, StringComparison.OrdinalIgnoreCase))
+            {
+                await _notificador.CrearYEmitirAsync(
+                    id,
+                    "Cuenta aprobada",
+                    "Tu cuenta fue aprobada. Ya podés operar en la plataforma.",
+                    "CUENTA",
+                    "/");
             }
 
             return Ok(new { mensaje = "Estado actualizado correctamente", id, estado = dto.Estado });

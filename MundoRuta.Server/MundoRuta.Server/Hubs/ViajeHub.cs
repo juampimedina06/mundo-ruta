@@ -63,14 +63,25 @@ namespace MundoRuta.Server.Hubs
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, "prestadores_disponibles");
         }
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/develop
         public async Task UnirseAUsuario(int idUsuario)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, $"usuario_{idUsuario}");
         }
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/develop
         public async Task SalirDeUsuario(int idUsuario)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"usuario_{idUsuario}");
         }
+<<<<<<< HEAD
+=======
 
+>>>>>>> origin/develop
     }
 }
