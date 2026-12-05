@@ -7,10 +7,11 @@ using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Hubs;
-using MundoRuta.Servicios.Notificaciones;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
+using MundoRuta.Server.Servicios;
+
 
 namespace MundoRuta.Server.Controllers
 {
@@ -24,71 +25,20 @@ namespace MundoRuta.Server.Controllers
         private readonly IMensajeRepositorio _mensajeRepo;
         private readonly IChatRepositorio _chatRepo;
         private readonly IHubContext<ViajeHub> _hubContext;
-     
-
-        // Estados en los que el viaje está en curso y el chat queda habilitado.
-        private static readonly string[] EstadosActivos = { "asignado", "carga-subida", "en-transito", "llegada-destino" };
+        private readonly INotificacionEmisor _notificador;
 
         public ChatController(
             AppDbContext context,
             IMensajeRepositorio mensajeRepo,
             IChatRepositorio chatRepo,
-            IHubContext<ViajeHub> hubContext)
+            IHubContext<ViajeHub> hubContext,
+            INotificacionEmisor notificador)
         {
             _context = context;
             _mensajeRepo = mensajeRepo;
             _chatRepo = chatRepo;
             _hubContext = hubContext;
-        }
-
-        // La BD guarda los estados en dos formatos ("ASIGNADO" y "Carga-subida"), por eso se normalizan antes de comparar.
-        private static bool EstadoPermiteChat(string? estado)
-        {
-            if (string.IsNullOrWhiteSpace(estado))
-            {
-                return false;
-            }
-
-            string normalizado = estado.Trim().Replace('_', '-').ToLowerInvariant();
-            return EstadosActivos.Contains(normalizado);
-        }
-
-
-        private async Task CrearYEmitirNotificacionAsync(
-         int idUsuarioDestino,
-         string titulo,
-         string mensaje,
-         string tipo,
-         string urlAccion)
-        {
-            if (idUsuarioDestino <= 0) return;
-
-            Notificacion notif = new Notificacion
-            {
-                UsuarioId = idUsuarioDestino,
-                Titulo = titulo,
-                Mensaje = mensaje,
-                Tipo = tipo,
-                UrlAccion = urlAccion,
-                Leida = false,
-                FechaCreacion = DateTime.Now
-            };
-
-            _context.Notificaciones.Add(notif);
-            await _context.SaveChangesAsync();
-
-            await _hubContext.Clients.Group($"usuario_{idUsuarioDestino}")
-                .SendAsync("NuevaNotificacion", new
-                {
-                    Id = notif.Id,
-                    UsuarioId = notif.UsuarioId,
-                    Titulo = notif.Titulo,
-                    Mensaje = notif.Mensaje,
-                    Tipo = notif.Tipo,
-                    UrlAccion = notif.UrlAccion,
-                    Leida = notif.Leida,
-                    FechaCreacion = notif.FechaCreacion
-                });
+            _notificador = notificador;
         }
 
 
@@ -159,13 +109,12 @@ namespace MundoRuta.Server.Controllers
                 ? $"/chofer/viaje-activo/{viajeId}"
                 : $"/viajes/{viajeId}";
 
-            await CrearYEmitirNotificacionAsync(
-            idUsuarioDestino: idReceptor,
-           titulo: $"Nuevo mensaje en Viaje #MR-{viajeId}",
-            mensaje: resumen,
-            tipo: "CHAT",
-            urlAccion: urlAccion);
-
+            await _notificador.CrearYEmitirAsync(
+                idReceptor,
+                $"Nuevo mensaje en Viaje #MR-{viajeId}",
+                resumen,
+                "CHAT",
+                urlAccion);
 
             return Ok(new { mensaje = "Mensaje enviado correctamente." });
         }
