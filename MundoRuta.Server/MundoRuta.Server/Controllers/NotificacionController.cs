@@ -85,13 +85,20 @@ namespace MundoRuta.Server.Controllers
             return Ok(new { mensaje = "Notificación de asignación enviada" });
         }
 
+
         [HttpGet("usuario/{id}")]
         public async Task<ActionResult<List<NotificacionDTO>>> GetNotificacionesUsuario(int id)
         {
+            if (id <= 0)
+            {
+                return BadRequest("El ID del usuario no es válido.");
+            }
+
             List<NotificacionDTO> notificaciones = await _context.Notificaciones
                 .AsNoTracking()
                 .Where(n => n.UsuarioId == id)
                 .OrderByDescending(n => n.FechaCreacion)
+                .Take(50)
                 .Select(n => ADto(n))
                 .ToListAsync();
 
@@ -111,9 +118,29 @@ namespace MundoRuta.Server.Controllers
             return Ok(notificaciones);
         }
 
+        [HttpGet("usuario/{id}/no-leidas/cantidad")]
+        public async Task<ActionResult<int>> ContarNotificacionesNoLeidas(int id)
+        {
+            if (id <= 0)
+            {
+                return BadRequest("El ID del usuario no es válido.");
+            }
+
+            int cantidad = await _context.Notificaciones
+                .CountAsync(n => n.UsuarioId == id && !n.Leida);
+
+            return Ok(cantidad);
+        }
+
         [HttpPut("{id}/leida")]
+        [HttpPut("{id}/leer")]
         public async Task<ActionResult> MarcarComoLeida(int id)
         {
+            if (id <= 0)
+            {
+                return BadRequest("El ID de la notificación no es válido.");
+            }
+
             Notificacion? notificacion = await _context.Notificaciones.FindAsync(id);
             if (notificacion == null)
             {
@@ -127,8 +154,14 @@ namespace MundoRuta.Server.Controllers
         }
 
         [HttpPut("usuario/{id}/leidas")]
+        [HttpPut("usuario/{id}/leer-todas")]
         public async Task<ActionResult> MarcarTodasComoLeidas(int id)
         {
+            if (id <= 0)
+            {
+                return BadRequest("El ID del usuario no es válido.");
+            }
+
             List<Notificacion> notificaciones = await _context.Notificaciones
                 .Where(n => n.UsuarioId == id && !n.Leida)
                 .ToListAsync();
