@@ -10,81 +10,51 @@
     <div class="mr-visitor-home">
         <!-- HERO MASTER SECTION -->
         <section class="mr-v-hero">
-            <!-- Ambient Vector Grid / Living Track Accent -->
-            <div class="mr-v-hero__grid-bg">
-                <svg class="mr-v-hero__svg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <pattern id="grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse">
-                            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#6cf8bb" stroke-dasharray="2 4" stroke-width="0.5"></path>
-                        </pattern>
-                        <linearGradient id="hero-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#0a2240" stop-opacity="1"></stop>
-                            <stop offset="60%" stop-color="#000b1f" stop-opacity="0.95"></stop>
-                            <stop offset="100%" stop-color="#001a35" stop-opacity="0.8"></stop>
-                        </linearGradient>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#hero-gradient)"></rect>
-                    <rect width="100%" height="100%" fill="url(#grid-pattern)"></rect>
-                </svg>
-            </div>
-
-            <!-- Soft Ambient Light Glows -->
-            <div class="mr-v-hero__glow-top"></div>
-            <div class="mr-v-hero__glow-bottom"></div>
-
             <div class="mr-v-container mr-v-hero__inner">
                 <div class="mr-v-hero__layout">
                     <!-- Left Column: Copy & Actions -->
                     <div class="mr-v-hero__left">
-                        <!-- Pill Badge -->
-                        <div class="mr-v-hero__pill">
-                            <span class="mr-v-hero__pill-dot"></span>
-                            <span class="mr-v-hero__pill-text">
-                                TRANSPORTE DE PERSONAS Y CARGAS • RED HOMOLOGADA NACIONAL
-                            </span>
-                        </div>
-
-                        <!-- Headline -->
-                        <h1 class="mr-v-hero__title">
-                            Tu carga y tu viaje, <br class="mr-v-br-sm" />
-                            <span class="mr-v-hero__title-accent">en un solo lugar</span>
-                        </h1>
-
-                        <!-- Body Description -->
-                        <p class="mr-v-hero__desc">
-                            Conectamos pasajeros, empresas y solicitantes con prestadores y choferes de confianza para mover cargas, fletes y encomiendas de forma simple, coordinada y 100% segura con póliza oficial.
+                        <p class="mr-v-hero__eyebrow">
+                            Transporte de personas y cargas · Prestadores verificados
                         </p>
 
-                        <!-- Buttons Group -->
+                        <h1 class="mr-v-hero__title">
+                            Tu carga y tu viaje, <br class="mr-v-br-sm" />
+                            en un solo lugar.
+                        </h1>
+
+                        <p class="mr-v-hero__desc">
+                            Conectamos solicitantes y empresas con prestadores y choferes habilitados para coordinar fletes, mudanzas y traslados con seguimiento en tiempo real y entrega validada.
+                        </p>
+
                         <div class="mr-v-hero__actions">
                             <a class="mr-v-btn-hero-primary" href="/usuario/solicitar">
                                 <span>Solicitar un viaje</span>
                                 <span class="material-symbols-outlined mr-v-icon-20">arrow_forward</span>
                             </a>
                             <a class="mr-v-btn-hero-secondary" href="/prestadores">
-                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-text-mint">verified_user</span>
+                                <span class="material-symbols-outlined mr-v-icon-20">verified_user</span>
                                 <span>Ver prestadores verificados</span>
                             </a>
                         </div>
 
-                        <!-- Trust Signals -->
                         <div class="mr-v-hero__trust">
                             <div class="mr-v-hero__trust-item">
-                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-text-mint">gavel</span>
+                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-trust-icon">gavel</span>
                                 <div class="mr-v-hero__trust-copy">
                                     <span class="mr-v-hero__trust-val">Hasta 5 ofertas</span>
                                     <span class="mr-v-hero__trust-lbl">Subasta por solicitud</span>
                                 </div>
                             </div>
                             <div class="mr-v-hero__trust-item">
-                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-text-mint">badge</span>
+                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-trust-icon">badge</span>
                                 <div class="mr-v-hero__trust-copy">
                                     <span class="mr-v-hero__trust-val">Validación DNI</span>
                                     <span class="mr-v-hero__trust-lbl">Entrega verificada</span>
                                 </div>
                             </div>
                             <div class="mr-v-hero__trust-item">
-                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-text-mint mr-v-icon-filled">star</span>
+                                <span class="material-symbols-outlined mr-v-icon-20 mr-v-trust-icon">star</span>
                                 <div class="mr-v-hero__trust-copy">
                                     <span class="mr-v-hero__trust-val">Calificaciones</span>
                                     <span class="mr-v-hero__trust-lbl">Reputación pública</span>
@@ -93,19 +63,16 @@
                         </div>
                     </div>
 
-                    <!-- Right Column: Visual Telematics Card Preview -->
+                    <!-- Right Column: Clean Trip Tracking Preview Card -->
                     <div class="mr-v-hero__right">
                         <div class="mr-v-telematics">
-                            <!-- Live Status Ribbon -->
                             <div class="mr-v-telematics__ribbon">
                                 <div class="mr-v-telematics__ribbon-left">
-                                    <span class="mr-v-telematics__ping"></span>
-                                    <span class="mr-v-telematics__ribbon-title">EJEMPLO DE SEGUIMIENTO DE VIAJE</span>
+                                    <span class="mr-v-telematics__ribbon-title">Seguimiento de viaje</span>
                                 </div>
-                                <span class="mr-v-telematics__badge">En Tránsito</span>
+                                <span class="mr-v-telematics__badge">En tránsito</span>
                             </div>
 
-                            <!-- Route Manifest Node -->
                             <div class="mr-v-telematics__route">
                                 <div class="mr-v-telematics__route-track">
                                     <div class="mr-v-telematics__node-origin">
@@ -120,23 +87,22 @@
                                 <div class="mr-v-telematics__route-details">
                                     <div class="mr-v-telematics__stop">
                                         <div>
-                                            <p class="mr-v-telematics__stop-label">Punto de Origen</p>
-                                            <p class="mr-v-telematics__stop-name">Av. Corrientes 1250, CABA</p>
+                                            <p class="mr-v-telematics__stop-label">Origen</p>
+                                            <p class="mr-v-telematics__stop-name">Av. Colón 1450, Alberdi, Córdoba</p>
                                         </div>
                                         <span class="mr-v-telematics__stop-time">Salida</span>
                                     </div>
 
                                     <div class="mr-v-telematics__stop">
                                         <div>
-                                            <p class="mr-v-telematics__stop-label">Destino de Entrega</p>
-                                            <p class="mr-v-telematics__stop-name">Parque Industrial Pilar, Buenos Aires</p>
+                                            <p class="mr-v-telematics__stop-label">Destino</p>
+                                            <p class="mr-v-telematics__stop-name">Av. Rafael Núñez 4200, Cerro de las Rosas</p>
                                         </div>
                                         <span class="mr-v-telematics__stop-eta">Validación DNI</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Unit Specs & Driver -->
                             <div class="mr-v-telematics__specs">
                                 <div class="mr-v-telematics__spec-item">
                                     <div class="mr-v-telematics__spec-icon">
@@ -144,39 +110,32 @@
                                     </div>
                                     <div>
                                         <p class="mr-v-telematics__spec-label">Modalidad</p>
-                                        <p class="mr-v-telematics__spec-val">Caja Cubierta • Baulera</p>
+                                        <p class="mr-v-telematics__spec-val">Caja Cubierta · Baulera</p>
                                     </div>
                                 </div>
                                 <div class="mr-v-telematics__spec-item">
                                     <div class="mr-v-telematics__spec-icon">
-                                        <span class="material-symbols-outlined mr-v-icon-18 mr-v-text-secondary">verified_user</span>
+                                        <span class="material-symbols-outlined mr-v-icon-18 mr-v-text-accent">verified_user</span>
                                     </div>
                                     <div>
                                         <p class="mr-v-telematics__spec-label">Entrega Segura</p>
-                                        <p class="mr-v-telematics__spec-val mr-v-text-secondary">DNI del Receptor</p>
+                                        <p class="mr-v-telematics__spec-val">DNI del Receptor</p>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Provider Mini Card -->
                             <div class="mr-v-telematics__provider">
                                 <div class="mr-v-telematics__provider-left">
                                     <div class="mr-v-telematics__avatar">MR</div>
                                     <div class="mr-v-telematics__provider-info">
                                         <span class="mr-v-telematics__provider-name">Prestador Aprobado</span>
-                                        <span class="mr-v-telematics__provider-driver">Chofer y Vehículo Asignados</span>
+                                        <span class="mr-v-telematics__provider-driver">Chofer y vehículo asignados</span>
                                     </div>
                                 </div>
                                 <div class="mr-v-telematics__provider-right">
                                     <span class="mr-v-telematics__price">$38.000</span>
                                     <p class="mr-v-telematics__price-sub">Oferta aceptada</p>
                                 </div>
-                            </div>
-
-                            <!-- Decorative Live Ping Badge -->
-                            <div class="mr-v-telematics__gps">
-                                <span class="mr-v-telematics__gps-dot"></span>
-                                <span>Actualización de estados en tiempo real</span>
                             </div>
                         </div>
                     </div>

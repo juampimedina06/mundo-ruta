@@ -1,7 +1,7 @@
 @* Muestra el estado de un viaje, solicitud o rol con el estilo y punto indicador del sistema de diseño. *@
 <span class="mr-badge @ClaseEstado">
     <span class="mr-badge__dot"></span>
-    <span>@FormatearEstado(Estado)</span>
+    <span>@(string.IsNullOrWhiteSpace(Texto) ? FormatearEstado(Estado) : Texto)</span>
 </span>
 
 @code {
