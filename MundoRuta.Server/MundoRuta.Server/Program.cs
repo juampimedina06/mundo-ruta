@@ -52,8 +52,6 @@ builder.Services.AddScoped<IOfertaViajeRepositorio, OfertaViajeRepositorio>();
 builder.Services.AddScoped<IConfiguracionSistemaRepositorio, ConfiguracionSistemaRepositorio>();
 builder.Services.AddScoped<ILiquidacionRepositorio, LiquidacionRepositorio>();
 builder.Services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
-builder.Services.AddScoped<INotificacionEmisor, NotificacionEmisor>();
-builder.Services.AddSingleton<IUbicacionViajeStore, UbicacionViajeStore>();
 #endregion
 
 
