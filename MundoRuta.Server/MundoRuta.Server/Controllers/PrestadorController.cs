@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Hubs;
+using MundoRuta.Server.Servicios;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
@@ -20,8 +22,10 @@ public class PrestadorController : ControllerBase
     private readonly IVehiculoRepositorio _vehiculoRepositorio;
     private readonly IOfertaViajeRepositorio _ofertaViajeRepositorio;
     private readonly ICalificacionRepositorio _calificacionRepositorio;
-    private readonly MundoRuta.BD.Datos.AppDbContext _context;
+    private readonly AppDbContext _context;
     private readonly IHubContext<ViajeHub> _hubContext;
+    private readonly INotificacionEmisor _notificador;
+    private readonly IUbicacionViajeStore _ubicacionStore;
 
     public PrestadorController(
         IUsuarioRepositorio usuarioRepositorio,
@@ -31,7 +35,9 @@ public class PrestadorController : ControllerBase
         IOfertaViajeRepositorio ofertaViajeRepositorio,
         ICalificacionRepositorio calificacionRepositorio,
         MundoRuta.BD.Datos.AppDbContext context,
-        IHubContext<ViajeHub> hubContext)
+        IHubContext<ViajeHub> hubContext,
+        INotificacionEmisor notificador,
+        IUbicacionViajeStore ubicacionStore)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _viajeRepositorio = viajeRepositorio;
@@ -41,6 +47,8 @@ public class PrestadorController : ControllerBase
         _calificacionRepositorio = calificacionRepositorio;
         _context = context;
         _hubContext = hubContext;
+        _notificador = notificador;
+        _ubicacionStore = ubicacionStore;
     }
 
     // GET: lista de solicitudes pendientes
@@ -243,6 +251,13 @@ public class PrestadorController : ControllerBase
                 await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("NuevaOfertaRecibida", ofertaDto);
             }
 
+            await _notificador.CrearYEmitirAsync(
+                viaje.IdPasajero,
+                "Nueva oferta recibida",
+                $"Nueva oferta recibida para tu viaje #MR-{id}",
+                "OFERTA",
+                $"/viajes/{id}");
+
             return Ok(new { mensaje = "Oferta registrada", idOferta = oferta.Id });
         }
         else if (dto.Accion == "RECHAZAR")
@@ -321,9 +336,16 @@ public class PrestadorController : ControllerBase
         {
             await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("NuevaOfertaRecibida", ofertaDto2);
         }
+        await _notificador.CrearYEmitirAsync(
+            viaje.IdPasajero,
+            "Nueva oferta recibida",
+            $"Nueva oferta recibida para tu viaje #MR-{id}",
+            "OFERTA",
+            $"/viajes/{id}");
 
         return Ok(new { mensaje = "Contraoferta enviada al pasajero", idOferta = oferta2.Id });
     }
+    
 
     // POST: Registrar un nuevo vehículo
     [HttpPost("vehiculo")] // api/prestador/vehiculo
@@ -599,8 +621,10 @@ public class PrestadorController : ControllerBase
         }
     }
 
-    private static ViajeDetalladoDTO CrearDetalleDTO(Viaje viaje)
+    private ViajeDetalladoDTO CrearDetalleDTO(Viaje viaje)
     {
+        UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(viaje.Id);
+
         return new ViajeDetalladoDTO
         {
             Id = viaje.Id,
@@ -633,7 +657,10 @@ public class PrestadorController : ControllerBase
                 : NombreCompleto(viaje.Chofer.Nombre, viaje.Chofer.Apellido),
             IdVehiculo = viaje.IdVehiculo > 0 ? viaje.IdVehiculo : null,
             Patente = viaje.Vehiculo?.Patente,
-            Marca = viaje.Vehiculo?.Marca
+            Marca = viaje.Vehiculo?.Marca,
+            LatitudActualChofer = ultimaUbicacion?.Latitud,
+            LongitudActualChofer = ultimaUbicacion?.Longitud,
+            UltimaActualizacionGps = ultimaUbicacion?.FechaHora
         };
     }
 
@@ -646,4 +673,9 @@ public class PrestadorController : ControllerBase
 
         return $"{nombre} {apellido}".Trim();
     }
+
+    
+
+
+
 }

@@ -1,0 +1,416 @@
+@using MundoRuta.Server.Client.Infraestructura
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="mr-mapa-wrapper @(Compacto ? "mr-mapa-wrapper--compacto" : string.Empty)">
+    <div class="mr-mapa-canvas-box">
+        <div id="@_mapElementId" class="mr-mapa-leaflet" aria-label="Mapa de seguimiento en vivo"></div>
+
+        <!-- Controles flotantes del mapa -->
+        <div class="mr-mapa-controls">
+            <button type="button"
+                    class="mr-mapa-ctrl-btn"
+                    title="Centrar en el vehículo"
+                    disabled="@(!TienePosicionChofer)"
+                    @onclick="CentrarEnCamionAsync">
+                <span class="material-symbols-outlined">my_location</span>
+            </button>
+            <button type="button"
+                    class="mr-mapa-ctrl-btn"
+                    title="Ver ruta completa"
+                    @onclick="AjustarRutaAsync">
+                <span class="material-symbols-outlined">zoom_out_map</span>
+            </button>
+        </div>
+
+        @if (!TienePosicionChofer)
+        {
+            <div class="mr-mapa-waiting-banner">
+                <span class="material-symbols-outlined mr-mapa-waiting-banner__icon">satellite_alt</span>
+                <span>Esperando señal GPS de la unidad asignada...</span>
+            </div>
+        }
+    </div>
+
+    <!-- Barra de Telemetría GPS en Vivo -->
+    <div class="mr-mapa-telemetry">
+        <div class="mr-mapa-tele-item">
+            <span class="mr-mapa-tele-label">
+                <span class="material-symbols-outlined mr-mapa-tele-icon">schedule</span>
+                Última señal GPS recibida
+            </span>
+            <span class="mr-mapa-tele-value mr-mapa-tnum">
+                @CalculadorRutaGps.FormatearUltimaSenal(UltimaSenalGps)
+            </span>
+        </div>
+
+        <div class="mr-mapa-tele-item">
+            <span class="mr-mapa-tele-label">
+                <span class="material-symbols-outlined mr-mapa-tele-icon">straighten</span>
+                Distancia restante aprox.
+            </span>
+            <span class="mr-mapa-tele-value mr-mapa-tnum">
+                @CalculadorRutaGps.FormatearDistancia(_metricas.DistanciaRestanteKm)
+                @if (!string.IsNullOrWhiteSpace(TiempoEstimadoTexto))
+                {
+                    <span class="mr-mapa-tele-sub">(@TiempoEstimadoTexto)</span>
+                }
+            </span>
+        </div>
+
+        <div class="mr-mapa-tele-item">
+            <span class="mr-mapa-tele-label">
+                <span class="material-symbols-outlined mr-mapa-tele-icon">trending_up</span>
+                Progreso del recorrido
+            </span>
+            <div class="mr-mapa-progress-inline">
+                <span class="mr-mapa-tele-value mr-mapa-tnum">@ProgresoVisible%</span>
+                <div class="mr-mapa-mini-bar">
+                    <div class="mr-mapa-mini-bar__fill" style="width: @(ProgresoVisible)%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mr-mapa-tele-item">
+            <span class="mr-mapa-tele-label">
+                <span class="material-symbols-outlined mr-mapa-tele-icon">location_on</span>
+                Posición actual
+            </span>
+            <span class="mr-mapa-tele-value mr-mapa-tele-coords mr-mapa-tnum">
+                @CalculadorRutaGps.FormatearCoordenadas(LatitudActualChofer, LongitudActualChofer)
+            </span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int ViajeId { get; set; }
+
+    [Parameter]
+    public string? Origen { get; set; }
+
+    [Parameter]
+    public string? Destino { get; set; }
+
+    [Parameter]
+    public string? Estado { get; set; }
+
+    [Parameter]
+    public string? NombreChofer { get; set; }
+
+    [Parameter]
+    public string? PatenteVehiculo { get; set; }
+
+    [Parameter]
+    public double? LatitudOrigen { get; set; }
+
+    [Parameter]
+    public double? LongitudOrigen { get; set; }
+
+    [Parameter]
+    public double? LatitudDestino { get; set; }
+
+    [Parameter]
+    public double? LongitudDestino { get; set; }
+
+    [Parameter]
+    public double? LatitudActualChofer { get; set; }
+
+    [Parameter]
+    public double? LongitudActualChofer { get; set; }
+
+    [Parameter]
+    public DateTime? UltimaSenalGps { get; set; }
+
+    [Parameter]
+    public bool ConexionTiempoRealActiva { get; set; }
+
+    [Parameter]
+    public int ProgresoRespaldo { get; set; }
+
+    [Parameter]
+    public bool Compacto { get; set; }
+
+    [Parameter]
+    public EventCallback<MetricasRutaGps> OnRutaMetricasActualizadas { get; set; }
+
+    private readonly string _mapElementId = "mr-leaflet-map-" + Guid.NewGuid().ToString("N")[..8];
+    private DotNetObjectReference<MapaSeguimiento>? _dotNetRef;
+
+    private bool _mapaInicializado;
+    private bool _desechado;
+    private int _viajeInicializadoId;
+
+    private double? _latOrigenResuelta;
+    private double? _lonOrigenResuelta;
+    private double? _latDestinoResuelta;
+    private double? _lonDestinoResuelta;
+
+    private double? _ultimaLatEnviada;
+    private double? _ultimaLonEnviada;
+    private string? _ultimoChoferEnviado;
+    private string? _ultimoEstadoEnviado;
+
+    private MetricasRutaGps _metricas = new MetricasRutaGps();
+
+    private double? LatOrigenEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudOrigen, LongitudOrigen) ? LatitudOrigen : _latOrigenResuelta;
+    private double? LonOrigenEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudOrigen, LongitudOrigen) ? LongitudOrigen : _lonOrigenResuelta;
+    private double? LatDestinoEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudDestino, LongitudDestino) ? LatitudDestino : _latDestinoResuelta;
+    private double? LonDestinoEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudDestino, LongitudDestino) ? LongitudDestino : _lonDestinoResuelta;
+
+    private bool TienePosicionChofer => CalculadorRutaGps.EsCoordenadaValida(LatitudActualChofer, LongitudActualChofer);
+
+    private int ProgresoVisible => _metricas.ProgresoPorcentaje ?? ProgresoRespaldo;
+
+    private string TiempoEstimadoTexto => CalculadorRutaGps.FormatearTiempoEstimado(_metricas.DistanciaRestanteKm);
+
+    private string EtiquetaUnidadMapa =>
+        !string.IsNullOrWhiteSpace(NombreChofer) && !string.IsNullOrWhiteSpace(PatenteVehiculo)
+            ? $"{NombreChofer} ({PatenteVehiculo})"
+            : !string.IsNullOrWhiteSpace(NombreChofer)
+                ? NombreChofer
+                : !string.IsNullOrWhiteSpace(PatenteVehiculo)
+                    ? $"Unidad {PatenteVehiculo}"
+                    : "Unidad asignada";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_viajeInicializadoId != 0 && _viajeInicializadoId != ViajeId)
+        {
+            _latOrigenResuelta = null;
+            _lonOrigenResuelta = null;
+            _latDestinoResuelta = null;
+            _lonDestinoResuelta = null;
+            _ultimaLatEnviada = null;
+            _ultimaLonEnviada = null;
+            _mapaInicializado = false;
+        }
+
+        await RecalcularYNotificarMetricasAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        if (!_mapaInicializado)
+        {
+            await InicializarMapaAsync();
+            return;
+        }
+
+        bool cambioPosicion = TienePosicionChofer
+            && (_ultimaLatEnviada != LatitudActualChofer || _ultimaLonEnviada != LongitudActualChofer);
+
+        string etiquetaEstado = EstadosViajeUI.Etiqueta(Estado);
+        string etiquetaUnidad = EtiquetaUnidadMapa;
+
+        if (cambioPosicion)
+        {
+            _ultimaLatEnviada = LatitudActualChofer;
+            _ultimaLonEnviada = LongitudActualChofer;
+            _ultimoChoferEnviado = etiquetaUnidad;
+            _ultimoEstadoEnviado = etiquetaEstado;
+
+            try
+            {
+                await JS.InvokeAsync<bool>(
+                    "mundoRutaMapa.actualizarUbicacion",
+                    _mapElementId,
+                    LatitudActualChofer!.Value,
+                    LongitudActualChofer!.Value,
+                    etiquetaUnidad,
+                    etiquetaEstado);
+            }
+            catch
+            {
+                // Silenciar si el circuito/DOM está cerrándose.
+            }
+        }
+        else if (!string.Equals(_ultimoChoferEnviado, etiquetaUnidad, StringComparison.Ordinal)
+            || !string.Equals(_ultimoEstadoEnviado, etiquetaEstado, StringComparison.Ordinal))
+        {
+            _ultimoChoferEnviado = etiquetaUnidad;
+            _ultimoEstadoEnviado = etiquetaEstado;
+
+            try
+            {
+                await JS.InvokeVoidAsync(
+                    "mundoRutaMapa.actualizarMetadatos",
+                    _mapElementId,
+                    etiquetaUnidad,
+                    etiquetaEstado);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private async Task InicializarMapaAsync()
+    {
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+
+        string etiquetaEstado = EstadosViajeUI.Etiqueta(Estado);
+        string etiquetaUnidad = EtiquetaUnidadMapa;
+
+        bool teniaPosicionAlInicializar = TienePosicionChofer;
+        double? latInicial = teniaPosicionAlInicializar ? LatitudActualChofer : null;
+        double? lonInicial = teniaPosicionAlInicializar ? LongitudActualChofer : null;
+
+        object opciones = new
+        {
+            latOrigen = LatOrigenEfectiva,
+            lonOrigen = LonOrigenEfectiva,
+            latDestino = LatDestinoEfectiva,
+            lonDestino = LonDestinoEfectiva,
+            latChofer = latInicial,
+            lonChofer = lonInicial,
+            origenTexto = Origen ?? string.Empty,
+            destinoTexto = Destino ?? string.Empty,
+            nombreChofer = etiquetaUnidad,
+            estadoTexto = etiquetaEstado
+        };
+
+        try
+        {
+            bool iniciado = await JS.InvokeAsync<bool>("mundoRutaMapa.inicializar", _mapElementId, opciones, _dotNetRef);
+            if (iniciado)
+            {
+                _mapaInicializado = true;
+                _viajeInicializadoId = ViajeId;
+                _ultimaLatEnviada = latInicial;
+                _ultimaLonEnviada = lonInicial;
+                _ultimoChoferEnviado = etiquetaUnidad;
+                _ultimoEstadoEnviado = etiquetaEstado;
+
+                // Si llegó una señal GPS mientras el mapa terminaba de inicializarse, la aplicamos de inmediato.
+                if (TienePosicionChofer && (_ultimaLatEnviada != LatitudActualChofer || _ultimaLonEnviada != LongitudActualChofer))
+                {
+                    _ultimaLatEnviada = LatitudActualChofer;
+                    _ultimaLonEnviada = LongitudActualChofer;
+                    await JS.InvokeAsync<bool>(
+                        "mundoRutaMapa.actualizarUbicacion",
+                        _mapElementId,
+                        LatitudActualChofer!.Value,
+                        LongitudActualChofer!.Value,
+                        etiquetaUnidad,
+                        etiquetaEstado);
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task NotificarCoordenadasRutaResueltas(double? latOrigen, double? lonOrigen, double? latDestino, double? lonDestino)
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(latOrigen, lonOrigen))
+        {
+            _latOrigenResuelta = latOrigen;
+            _lonOrigenResuelta = lonOrigen;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(latDestino, lonDestino))
+        {
+            _latDestinoResuelta = latDestino;
+            _lonDestinoResuelta = lonDestino;
+        }
+
+        await RecalcularYNotificarMetricasAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RecalcularYNotificarMetricasAsync()
+    {
+        MetricasRutaGps nuevas = CalculadorRutaGps.CalcularMetricas(
+            LatOrigenEfectiva,
+            LonOrigenEfectiva,
+            LatDestinoEfectiva,
+            LonDestinoEfectiva,
+            LatitudActualChofer,
+            LongitudActualChofer,
+            Estado,
+            UltimaSenalGps);
+
+        bool cambio = _metricas.DistanciaRestanteKm != nuevas.DistanciaRestanteKm
+            || _metricas.DistanciaTotalKm != nuevas.DistanciaTotalKm
+            || _metricas.ProgresoPorcentaje != nuevas.ProgresoPorcentaje
+            || _metricas.TienePosicionChofer != nuevas.TienePosicionChofer
+            || _metricas.UltimaSenalGps != nuevas.UltimaSenalGps;
+
+        _metricas = nuevas;
+
+        if (cambio && OnRutaMetricasActualizadas.HasDelegate)
+        {
+            await OnRutaMetricasActualizadas.InvokeAsync(_metricas);
+        }
+    }
+
+    private async Task CentrarEnCamionAsync()
+    {
+        if (!_mapaInicializado || !TienePosicionChofer)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.centrarEnCamion", _mapElementId);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task AjustarRutaAsync()
+    {
+        if (!_mapaInicializado)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.ajustarRuta", _mapElementId);
+        }
+        catch
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        _desechado = true;
+
+        if (_mapaInicializado)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("mundoRutaMapa.destruir", _mapElementId);
+            }
+            catch
+            {
+            }
+        }
+
+        _dotNetRef?.Dispose();
+        _dotNetRef = null;
+    }
+}

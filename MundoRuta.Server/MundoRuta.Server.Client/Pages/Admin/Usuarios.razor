@@ -4,197 +4,221 @@
 <PageTitle>Gestión y Listado de Usuarios | Mundo Ruta</PageTitle>
 
 <RoleGuard Permitidos="@Roles.Admin">
-    <div class="mr-page">
-        <div class="mr-container">
-            <!-- Context Header & Breadcrumb -->
-            <div class="mr-context-header">
-                <nav class="mr-breadcrumb" aria-label="Ruta de navegación">
-                    <a href="/admin/dashboard">Inicio</a>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span>Administración</span>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span class="mr-breadcrumb__current">Listado de Usuarios</span>
-                </nav>
+    <div class="adm-surface">
+        <div class="adm-container">
+            <!-- Banner Ejecutivo Superior -->
+            <section class="adm-hero">
+                <div class="adm-hero__inner">
+                    <nav class="adm-breadcrumb" aria-label="Ruta de navegación">
+                        <a href="/admin/dashboard">Inicio</a>
+                        <span>/</span>
+                        <span>Administración</span>
+                        <span>/</span>
+                        <span class="adm-breadcrumb__current">Listado de Usuarios</span>
+                    </nav>
 
-                <div class="mr-header-main">
-                    <div>
-                        <div class="mr-header-title-wrap">
-                            <h1 class="mr-header-title">Gestión y Listado de Usuarios</h1>
-                            <span class="mr-header-tag">
-                                <span class="mr-header-tag__dot"></span>
-                                Registro &amp; Habilitaciones
-                            </span>
+                    <div class="adm-hero__row">
+                        <div>
+                            <div class="adm-hero__title-group">
+                                <h1 class="adm-hero__title">Gestión y Listado de Usuarios</h1>
+                                <span class="adm-live-chip">
+                                    <span class="adm-live-chip__dot"></span>
+                                    Registro &amp; Habilitaciones
+                                </span>
+                            </div>
+                            <p class="adm-hero__desc">
+                                Control global de cuentas registradas, estados de validación y perfiles de Pasajeros, Prestadores y Choferes.
+                            </p>
                         </div>
-                        <p class="mr-header-desc">
-                            Control global de cuentas registradas, estados de validación y perfiles de Pasajeros, Prestadores y Choferes.
-                        </p>
+
+                        <div class="adm-hero__actions">
+                            <button type="button" class="adm-btn-refresh" @onclick="CargarUsuariosAsync" disabled="@_cargando">
+                                <span class="material-symbols-outlined" style="font-size: 16px;">refresh</span>
+                                @(_cargando ? "Actualizando..." : "Actualizar")
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             @if (_cargando)
             {
-                <div class="mr-loading">
-                    <span class="spinner-border text-primary me-2" role="status"></span>
-                    Cargando directorio de usuarios...
+                <div class="adm-workspace">
+                    <div class="adm-loading">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                        <span>Cargando directorio de usuarios...</span>
+                    </div>
                 </div>
             }
             else if (_error is not null)
             {
-                <div class="mr-alert mr-alert--error">@_error</div>
+                <div class="adm-alert adm-alert--flush adm-alert--error">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                    <span>@_error</span>
+                </div>
             }
             else
             {
-                <!-- 4 Top KPI Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 d-flex flex-wrap gap-3">
-                    <div class="mr-kpi flex-fill" style="min-width: 240px;">
-                        <div class="mr-kpi__top">
+                <!-- 4 Tarjetas KPI Equilibradas -->
+                <section class="adm-kpi-grid">
+                    <article class="adm-kpi adm-kpi--navy">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Total Usuarios</span>
-                                <div class="mr-kpi__value">@_usuarios.Count</div>
+                                <span class="adm-kpi__label">Total Usuarios</span>
+                                <div class="adm-kpi__value">@_usuarios.Count</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--navy">
-                                <span class="material-symbols-outlined text-[24px]">group</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--navy">
+                                <span class="material-symbols-outlined">group</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--success">
-                                <span class="material-symbols-outlined text-[14px]">trending_up</span> 100%
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--emerald">
+                                <span class="material-symbols-outlined" style="font-size: 14px;">trending_up</span>
+                                100%
                             </span>
                             <span>Base consolidada</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="mr-kpi flex-fill" style="min-width: 240px;">
-                        <div class="mr-kpi__top">
+                    <article class="adm-kpi adm-kpi--indigo">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Pasajeros Activos</span>
-                                <div class="mr-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Usuario)</div>
+                                <span class="adm-kpi__label">Pasajeros Activos</span>
+                                <div class="adm-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Usuario)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--blue">
-                                <span class="material-symbols-outlined text-[24px]">person</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--indigo">
+                                <span class="material-symbols-outlined">person</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="fw-semibold">@(CalcularPorcentaje(Roles.Usuario))%</span>
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--slate">@(CalcularPorcentaje(Roles.Usuario))%</span>
                             <span>de la base total</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="mr-kpi flex-fill" style="min-width: 240px;">
-                        <div class="mr-kpi__top">
+                    <article class="adm-kpi adm-kpi--amber">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Prestadores / Empresas</span>
-                                <div class="mr-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Prestador)</div>
+                                <span class="adm-kpi__label">Prestadores / Empresas</span>
+                                <div class="adm-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Prestador)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--amber">
-                                <span class="material-symbols-outlined text-[24px]">domain</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--amber">
+                                <span class="material-symbols-outlined">domain</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--warning">
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--amber">
                                 @_usuarios.Count(u => u.Rol == Roles.Prestador && u.Estado == "PENDIENTE") pendientes
                             </span>
                             <span>Flotas</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="mr-kpi flex-fill" style="min-width: 240px;">
-                        <div class="mr-kpi__top">
+                    <article class="adm-kpi adm-kpi--emerald">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Choferes Registrados</span>
-                                <div class="mr-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Chofer)</div>
+                                <span class="adm-kpi__label">Choferes Registrados</span>
+                                <div class="adm-kpi__value">@_usuarios.Count(u => u.Rol == Roles.Chofer)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--green">
-                                <span class="material-symbols-outlined text-[24px]">badge</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--emerald">
+                                <span class="material-symbols-outlined">badge</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="fw-semibold">@(CalcularPorcentaje(Roles.Chofer))%</span>
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--emerald">@(CalcularPorcentaje(Roles.Chofer))%</span>
                             <span>de la base</span>
                         </div>
-                    </div>
-                </div>
+                    </article>
+                </section>
 
-                <!-- Tabs & Filter Toolbar -->
-                <div class="mr-filter-card">
-                    <div class="mr-tab-header">
-                        <div class="mr-tab-group">
+                <!-- Workspace Unificado: Tabs + Búsqueda + Directorio -->
+                <section class="adm-workspace">
+                    <div class="adm-workspace__header">
+                        <div class="adm-workspace__heading">
+                            <div class="adm-workspace__icon">
+                                <span class="material-symbols-outlined">manage_accounts</span>
+                            </div>
+                            <div>
+                                <div class="adm-workspace__title-row">
+                                    <h2 class="adm-workspace__title">Directorio de Cuentas</h2>
+                                    <span class="adm-mini-pill adm-mini-pill--slate">
+                                        @UsuariosFiltrados.Count de @_usuarios.Count
+                                    </span>
+                                </div>
+                                <p class="adm-workspace__subtitle">
+                                    Filtrá por rol, estado de cuenta o buscá por nombre, apellido o correo electrónico.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="adm-toolbar">
+                        <div class="adm-tabs" role="tablist" aria-label="Filtrar usuarios por rol">
                             <button type="button"
-                                    class="mr-tab-btn @(_filtroRol is null ? "mr-tab-btn--active" : string.Empty)"
+                                    class="adm-tab @(_filtroRol is null ? "adm-tab--active" : string.Empty)"
                                     @onclick="LimpiarFiltroRol">
                                 <span>Todos</span>
-                                <span class="mr-tab-count">@_usuarios.Count</span>
+                                <span class="adm-tab__count">@_usuarios.Count</span>
                             </button>
                             <button type="button"
-                                    class="mr-tab-btn @(_filtroRol == Roles.Usuario ? "mr-tab-btn--active" : string.Empty)"
+                                    class="adm-tab @(_filtroRol == Roles.Usuario ? "adm-tab--active" : string.Empty)"
                                     @onclick="() => FiltrarPorRol(Roles.Usuario)">
                                 <span>Pasajeros</span>
-                                <span class="mr-tab-count">@_usuarios.Count(u => u.Rol == Roles.Usuario)</span>
+                                <span class="adm-tab__count">@_usuarios.Count(u => u.Rol == Roles.Usuario)</span>
                             </button>
                             <button type="button"
-                                    class="mr-tab-btn @(_filtroRol == Roles.Prestador ? "mr-tab-btn--active" : string.Empty)"
+                                    class="adm-tab @(_filtroRol == Roles.Prestador ? "adm-tab--active" : string.Empty)"
                                     @onclick="() => FiltrarPorRol(Roles.Prestador)">
                                 <span>Prestadores</span>
-                                <span class="mr-tab-count">@_usuarios.Count(u => u.Rol == Roles.Prestador)</span>
+                                <span class="adm-tab__count">@_usuarios.Count(u => u.Rol == Roles.Prestador)</span>
                             </button>
                             <button type="button"
-                                    class="mr-tab-btn @(_filtroRol == Roles.Chofer ? "mr-tab-btn--active" : string.Empty)"
+                                    class="adm-tab @(_filtroRol == Roles.Chofer ? "adm-tab--active" : string.Empty)"
                                     @onclick="() => FiltrarPorRol(Roles.Chofer)">
                                 <span>Choferes</span>
-                                <span class="mr-tab-count">@_usuarios.Count(u => u.Rol == Roles.Chofer)</span>
+                                <span class="adm-tab__count">@_usuarios.Count(u => u.Rol == Roles.Chofer)</span>
                             </button>
                             <button type="button"
-                                    class="mr-tab-btn @(_filtroRol == Roles.Admin ? "mr-tab-btn--active" : string.Empty)"
+                                    class="adm-tab @(_filtroRol == Roles.Admin ? "adm-tab--active" : string.Empty)"
                                     @onclick="() => FiltrarPorRol(Roles.Admin)">
                                 <span>Administradores</span>
-                                <span class="mr-tab-count">@_usuarios.Count(u => u.Rol == Roles.Admin)</span>
+                                <span class="adm-tab__count">@_usuarios.Count(u => u.Rol == Roles.Admin)</span>
                             </button>
                         </div>
-                    </div>
 
-                    <div class="mr-filter-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-                        <div class="mr-search-input-wrap flex-fill" style="max-width: 440px;">
-                            <span class="material-symbols-outlined mr-search-icon">search</span>
-                            <input type="search"
-                                   class="mr-search-input"
-                                   placeholder="Buscar por Nombre, Apellido o Email..."
-                                   @bind="_busqueda"
-                                   @bind:event="oninput" />
-                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="adm-search-box" style="min-width: 260px;">
+                                <span class="material-symbols-outlined adm-search-box__icon">search</span>
+                                <input type="search"
+                                       class="adm-search-box__input"
+                                       placeholder="Buscar nombre, apellido o email..."
+                                       @bind="_busqueda"
+                                       @bind:event="oninput" />
+                            </div>
 
-                        <div class="d-flex align-items-center gap-2">
-                            <select class="mr-select" @bind="_filtroEstado">
+                            <select class="adm-select" style="width: auto; min-width: 165px;" @bind="_filtroEstado">
                                 <option value="">Estado: Todos</option>
                                 @foreach (string estado in Estados)
                                 {
                                     <option value="@estado">@estado</option>
                                 }
                             </select>
-
-                            @if (!string.IsNullOrWhiteSpace(_busqueda) || _filtroRol != null || !string.IsNullOrWhiteSpace(_filtroEstado))
-                            {
-                                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="LimpiarFiltros">
-                                    Limpiar filtros
-                                </button>
-                            }
                         </div>
                     </div>
-                </div>
 
-                @if (UsuariosFiltrados.Count == 0)
-                {
-                    <EmptyState Titulo="Sin coincidencias"
-                                Descripcion="Ningún usuario coincide con los filtros o el término de búsqueda ingresado.">
-                        <button type="button" class="btn btn-outline-primary mt-2" @onclick="LimpiarFiltros">Restablecer filtros</button>
-                    </EmptyState>
-                }
-                else
-                {
-                    <!-- Primary Data Table -->
-                    <div class="mr-tabla-card">
-                        <div class="mr-tabla-contenedor">
-                            <table class="mr-tabla">
+                    @if (UsuariosFiltrados.Count == 0)
+                    {
+                        <div class="p-4">
+                            <EmptyState Titulo="Sin coincidencias"
+                                        Descripcion="Ningún usuario coincide con los filtros o el término de búsqueda ingresado.">
+                                <button type="button" class="adm-btn-secondary mt-2" @onclick="LimpiarFiltros">Restablecer filtros</button>
+                            </EmptyState>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
                                 <thead>
                                     <tr>
                                         <th scope="col">Usuario</th>
@@ -210,33 +234,42 @@
                                     {
                                         <tr @key="usuario.Id">
                                             <td>
-                                                <div class="d-flex align-items-center gap-3">
-                                                    <div class="mr-avatar @ObtenerClaseAvatar(usuario.Rol)">
+                                                <div class="adm-company">
+                                                    <div class="adm-avatar @ObtenerClaseAvatar(usuario.Rol)">
                                                         @ObtenerIniciales(usuario.Nombre, usuario.Apellido)
                                                     </div>
                                                     <div>
-                                                        <div class="mr-cell-title">@usuario.Nombre @usuario.Apellido</div>
-                                                        <div class="mr-cell-sub">#USR-@usuario.Id</div>
+                                                        <div class="adm-company__name">@usuario.Nombre @usuario.Apellido</div>
+                                                        <div class="adm-company__meta">
+                                                            <span class="adm-id-tag">#USR-@usuario.Id</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td>
-                                                <span class="mr-cell-mono">@usuario.Email</span>
+                                                <span class="adm-contact__row">
+                                                    <span class="material-symbols-outlined adm-contact__icon">mail</span>
+                                                    @usuario.Email
+                                                </span>
                                             </td>
                                             <td>
                                                 <EstadoBadge Estado="@usuario.Rol" />
                                             </td>
                                             <td>
-                                                <span class="mr-cell-mono">@FormatoPanel.Fecha(usuario.FechaRegistro)</span>
+                                                <span class="adm-date-sub">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">calendar_today</span>
+                                                    @FormatoPanel.Fecha(usuario.FechaRegistro)
+                                                </span>
                                             </td>
                                             <td>
                                                 <EstadoBadge Estado="@usuario.Estado" />
                                             </td>
                                             <td class="text-end">
                                                 <button type="button"
-                                                        class="btn btn-sm btn-outline-primary"
+                                                        class="adm-act-btn adm-act-btn--navy"
                                                         @onclick="() => AbrirDetalleAsync(usuario.Id)">
-                                                    Ver detalle
+                                                    <span class="material-symbols-outlined">visibility</span>
+                                                    <span>Ver detalle</span>
                                                 </button>
                                             </td>
                                         </tr>
@@ -245,13 +278,19 @@
                             </table>
                         </div>
 
-                        <div class="p-3 bg-light border-top d-flex align-items-center justify-content-between text-muted small">
+                        <div class="adm-table-footer">
                             <span>
-                                Mostrando <strong class="text-dark">@UsuariosFiltrados.Count</strong> de <strong class="text-dark">@_usuarios.Count</strong> usuarios registrados
+                                Mostrando <strong style="color: #0b1c30;">@UsuariosFiltrados.Count</strong> de <strong style="color: #0b1c30;">@_usuarios.Count</strong> usuarios registrados
                             </span>
+                            @if (!string.IsNullOrWhiteSpace(_busqueda) || _filtroRol is not null || !string.IsNullOrWhiteSpace(_filtroEstado))
+                            {
+                                <button type="button" class="adm-clear-link" @onclick="LimpiarFiltros">
+                                    Limpiar filtros
+                                </button>
+                            }
                         </div>
-                    </div>
-                }
+                    }
+                </section>
             }
         </div>
     </div>
@@ -390,10 +429,10 @@
 
     private static string ObtenerClaseAvatar(string rol)
     {
-        if (string.Equals(rol, Roles.Prestador, StringComparison.OrdinalIgnoreCase)) return "mr-avatar--amber";
-        if (string.Equals(rol, Roles.Chofer, StringComparison.OrdinalIgnoreCase)) return "mr-avatar--green";
-        if (string.Equals(rol, Roles.Admin, StringComparison.OrdinalIgnoreCase)) return "mr-avatar--navy";
-        return "mr-avatar--subtle";
+        if (string.Equals(rol, Roles.Prestador, StringComparison.OrdinalIgnoreCase)) return "adm-avatar--pendiente";
+        if (string.Equals(rol, Roles.Chofer, StringComparison.OrdinalIgnoreCase)) return "adm-avatar--aprobado";
+        if (string.Equals(rol, Roles.Admin, StringComparison.OrdinalIgnoreCase)) return "adm-avatar--navy";
+        return "adm-avatar--blue";
     }
 
     private IReadOnlyList<AdminUsuarioListadoDTO> UsuariosFiltrados

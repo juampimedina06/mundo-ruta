@@ -6,6 +6,8 @@ using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Client.Pages;
 using MundoRuta.Server.Components;
+using MundoRuta.Server.Servicios;
+using MundoRuta.Servicios.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
 

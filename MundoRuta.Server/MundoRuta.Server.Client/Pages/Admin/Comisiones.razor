@@ -5,168 +5,205 @@
 <PageTitle>Auditoría de Viajes y Comisiones | Mundo Ruta</PageTitle>
 
 <RoleGuard Permitidos="@Roles.Admin">
-    <div class="mr-page">
-        <div class="mr-container">
-            <!-- Context Header & Breadcrumb -->
-            <div class="mr-context-header">
-                <nav class="mr-breadcrumb" aria-label="Ruta de navegación">
-                    <a href="/admin/dashboard">Inicio</a>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span>Administración</span>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span class="mr-breadcrumb__current">Auditoría y Comisiones</span>
-                </nav>
+    <div class="adm-surface">
+        <div class="adm-container">
+            <!-- Banner Ejecutivo Superior -->
+            <section class="adm-hero">
+                <div class="adm-hero__inner">
+                    <nav class="adm-breadcrumb" aria-label="Ruta de navegación">
+                        <a href="/admin/dashboard">Inicio</a>
+                        <span>/</span>
+                        <span>Administración</span>
+                        <span>/</span>
+                        <span class="adm-breadcrumb__current">Auditoría y Comisiones</span>
+                    </nav>
 
-                <div class="mr-header-main">
-                    <div>
-                        <div class="mr-header-title-wrap">
-                            <h1 class="mr-header-title">Auditoría de Viajes y Comisiones</h1>
-                            <span class="mr-header-tag">
-                                <span class="mr-header-tag__dot"></span>
-                                Control Financiero &amp; Operativo
-                            </span>
+                    <div class="adm-hero__row">
+                        <div>
+                            <div class="adm-hero__title-group">
+                                <h1 class="adm-hero__title">Auditoría de Viajes y Comisiones</h1>
+                                <span class="adm-live-chip">
+                                    <span class="adm-live-chip__dot"></span>
+                                    Control Financiero &amp; Operativo
+                                </span>
+                            </div>
+                            <p class="adm-hero__desc">
+                                Seguimiento de operaciones cerradas, montos acordados en subastas/fletes y liquidación de comisiones de la plataforma.
+                            </p>
                         </div>
-                        <p class="mr-header-desc">
-                            Seguimiento de operaciones cerradas, montos acordados en subastas/fletes y liquidación de comisiones de la plataforma.
-                        </p>
+
+                        <div class="adm-hero__actions">
+                            <button type="button" class="adm-btn-refresh" @onclick="CargarReporteAsync" disabled="@_cargando">
+                                <span class="material-symbols-outlined" style="font-size: 16px;">refresh</span>
+                                @(_cargando ? "Actualizando..." : "Actualizar")
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             @if (_cargando && _reporte is null)
             {
-                <div class="mr-loading">
-                    <span class="spinner-border text-primary me-2" role="status"></span>
-                    Cargando reporte de comisiones...
+                <div class="adm-workspace">
+                    <div class="adm-loading">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                        <span>Cargando reporte de comisiones...</span>
+                    </div>
                 </div>
             }
             else if (_error is not null)
             {
-                <div class="mr-alert mr-alert--error mb-4">@_error</div>
+                <div class="adm-alert adm-alert--flush adm-alert--error">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                    <span>@_error</span>
+                </div>
             }
             else
             {
                 <!-- Totalizadores / KPIs superiores -->
-                <div class="d-flex flex-wrap gap-3 mb-4">
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                <section class="adm-kpi-grid adm-kpi-grid--3">
+                    <article class="adm-kpi adm-kpi--navy">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Total Facturado en Fletes</span>
-                                <div class="mr-kpi__value">@FormatoPanel.Moneda(_reporte?.TotalFacturado ?? 0m)</div>
+                                <span class="adm-kpi__label">Total Facturado en Fletes</span>
+                                <div class="adm-kpi__value">@FormatoPanel.Moneda(_reporte?.TotalFacturado ?? 0m)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--navy">
-                                <span class="material-symbols-outlined text-[24px]">payments</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--navy">
+                                <span class="material-symbols-outlined">payments</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--success">
-                                <span class="material-symbols-outlined text-[14px]">done_all</span>
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--emerald">
+                                <span class="material-symbols-outlined" style="font-size: 14px;">done_all</span>
                                 @((_reporte?.CantidadOperaciones ?? 0)) operaciones
                             </span>
                             <span>Auditadas</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                    <article class="adm-kpi adm-kpi--emerald">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Comisiones Retenidas / Cobradas</span>
-                                <div class="mr-kpi__value text-success">@FormatoPanel.Moneda(_reporte?.TotalComisionesRetenidas ?? 0m)</div>
+                                <span class="adm-kpi__label">Comisiones Retenidas / Cobradas</span>
+                                <div class="adm-kpi__value adm-kpi__value--emerald">@FormatoPanel.Moneda(_reporte?.TotalComisionesRetenidas ?? 0m)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--green">
-                                <span class="material-symbols-outlined text-[24px]">verified</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--emerald">
+                                <span class="material-symbols-outlined">verified</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--success">
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--emerald">
                                 Pago confirmado
                             </span>
                             <span>Acreditadas</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                    <article class="adm-kpi adm-kpi--amber">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Comisiones Pendientes</span>
-                                <div class="mr-kpi__value text-warning">@FormatoPanel.Moneda(_reporte?.TotalComisionesPendientes ?? 0m)</div>
+                                <span class="adm-kpi__label">Comisiones Pendientes</span>
+                                <div class="adm-kpi__value adm-kpi__value--amber">@FormatoPanel.Moneda(_reporte?.TotalComisionesPendientes ?? 0m)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--amber">
-                                <span class="material-symbols-outlined text-[24px]">schedule</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--amber">
+                                <span class="material-symbols-outlined">schedule</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--warning">
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--amber">
                                 En gestión de cobro
                             </span>
                             <span>Por liquidar</span>
                         </div>
-                    </div>
-                </div>
+                    </article>
+                </section>
 
-                <!-- Barra de filtros estilizada -->
-                <div class="mr-filter-card">
-                    <div class="mr-filter-body">
-                        <div class="row g-3 align-items-end">
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-semibold text-muted">Fecha desde</label>
-                                <input type="date" class="form-control mr-search-input" style="padding-left: 1rem;" @bind="_fechaDesde" />
+                <!-- Workspace Unificado: Filtros + Tabla de Operaciones -->
+                <section class="adm-workspace">
+                    <div class="adm-workspace__header">
+                        <div class="adm-workspace__heading">
+                            <div class="adm-workspace__icon">
+                                <span class="material-symbols-outlined">receipt_long</span>
                             </div>
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-semibold text-muted">Fecha hasta</label>
-                                <input type="date" class="form-control mr-search-input" style="padding-left: 1rem;" @bind="_fechaHasta" />
-                            </div>
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-semibold text-muted">Empresa prestadora</label>
-                                <select class="form-select mr-select w-100" @bind="_prestadorId">
-                                    <option value="0">Todas las empresas</option>
-                                    @foreach (AdminUsuarioListadoDTO prestador in _prestadores)
-                                    {
-                                        <option value="@prestador.Id">@prestador.Nombre @prestador.Apellido</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-semibold text-muted">Estado del viaje</label>
-                                <select class="form-select mr-select w-100" @bind="_estadoViaje">
-                                    <option value="">Todos los estados</option>
-                                    <option value="@EstadosViaje.Buscando">Buscando</option>
-                                    <option value="@EstadosViaje.Asignado">Asignado</option>
-                                    <option value="@EstadosViaje.CargaSubida">Carga subida</option>
-                                    <option value="@EstadosViaje.EnTransito">En tránsito</option>
-                                    <option value="@EstadosViaje.LlegadaDestino">Llegada a destino</option>
-                                    <option value="@EstadosViaje.Finalizado">Finalizado</option>
-                                    <option value="@EstadosViaje.Cancelado">Cancelado</option>
-                                </select>
-                            </div>
-                            <div class="col-12 d-flex gap-2 justify-content-end mt-3">
-                                <button type="button" class="btn btn-sm btn-primary" @onclick="AplicarFiltrosAsync" disabled="@_cargando">
-                                    @if (_cargando)
-                                    {
-                                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                                    }
-                                    <span class="material-symbols-outlined text-[16px]">filter_alt</span>
-                                    Filtrar
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="LimpiarFiltrosAsync" disabled="@_cargando">
-                                    Limpiar filtros
-                                </button>
+                            <div>
+                                <div class="adm-workspace__title-row">
+                                    <h2 class="adm-workspace__title">Detalle de Operaciones Auditadas</h2>
+                                    <span class="adm-mini-pill adm-mini-pill--slate">
+                                        @((_reporte?.Operaciones.Count ?? 0)) registros
+                                    </span>
+                                </div>
+                                <p class="adm-workspace__subtitle">
+                                    Filtrá por rango de fechas, empresa prestadora o estado operativo del viaje.
+                                </p>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Desglose de operaciones -->
-                @if (_reporte is null || _reporte.Operaciones.Count == 0)
-                {
-                    <EmptyState Titulo="Sin operaciones registradas"
-                                Descripcion="No se encontraron viajes o comisiones que coincidan con los filtros aplicados." />
-                }
-                else
-                {
-                    <div class="mr-tabla-card">
-                        <div class="mr-tabla-contenedor">
-                            <table class="mr-tabla">
+                    <div class="adm-toolbar adm-toolbar--filters">
+                        <div class="adm-field">
+                            <label class="adm-field__label">Fecha desde</label>
+                            <input type="date" class="adm-input" @bind="_fechaDesde" />
+                        </div>
+
+                        <div class="adm-field">
+                            <label class="adm-field__label">Fecha hasta</label>
+                            <input type="date" class="adm-input" @bind="_fechaHasta" />
+                        </div>
+
+                        <div class="adm-field">
+                            <label class="adm-field__label">Empresa prestadora</label>
+                            <select class="adm-select" @bind="_prestadorId">
+                                <option value="0">Todas las empresas</option>
+                                @foreach (AdminUsuarioListadoDTO prestador in _prestadores)
+                                {
+                                    <option value="@prestador.Id">@prestador.Nombre @prestador.Apellido</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="adm-field">
+                            <label class="adm-field__label">Estado del viaje</label>
+                            <select class="adm-select" @bind="_estadoViaje">
+                                <option value="">Todos los estados</option>
+                                <option value="@EstadosViaje.Buscando">Buscando</option>
+                                <option value="@EstadosViaje.Asignado">Asignado</option>
+                                <option value="@EstadosViaje.CargaSubida">Carga subida</option>
+                                <option value="@EstadosViaje.EnTransito">En tránsito</option>
+                                <option value="@EstadosViaje.LlegadaDestino">Llegada a destino</option>
+                                <option value="@EstadosViaje.Finalizado">Finalizado</option>
+                                <option value="@EstadosViaje.Cancelado">Cancelado</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="adm-btn-primary" @onclick="AplicarFiltrosAsync" disabled="@_cargando">
+                                @if (_cargando)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                }
+                                else
+                                {
+                                    <span class="material-symbols-outlined" style="font-size: 16px;">filter_alt</span>
+                                }
+                                <span>Filtrar</span>
+                            </button>
+                            <button type="button" class="adm-btn-secondary" @onclick="LimpiarFiltrosAsync" disabled="@_cargando">
+                                Limpiar
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (_reporte is null || _reporte.Operaciones.Count == 0)
+                    {
+                        <div class="p-4">
+                            <EmptyState Titulo="Sin operaciones registradas"
+                                        Descripcion="No se encontraron viajes o comisiones que coincidan con los filtros aplicados." />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
                                 <thead>
                                     <tr>
                                         <th scope="col">ID Viaje</th>
@@ -174,7 +211,7 @@
                                         <th scope="col">Pasajero</th>
                                         <th scope="col">Fecha</th>
                                         <th scope="col" class="text-end">Monto total</th>
-                                        <th scope="col" class="text-end">Comisión (%)</th>
+                                        <th scope="col" class="text-end">Comisión</th>
                                         <th scope="col" class="text-end">Monto comisión</th>
                                         <th scope="col">Estado viaje</th>
                                         <th scope="col">Estado pago</th>
@@ -185,36 +222,39 @@
                                     {
                                         <tr @key="op.ViajeId">
                                             <td>
-                                                <span class="fw-bold font-monospace text-primary">#VJ-@op.ViajeId</span>
+                                                <span class="adm-id-tag">#VJ-@op.ViajeId</span>
                                             </td>
                                             <td>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="mr-avatar mr-avatar--amber" style="width: 30px; height: 30px; font-size: .7rem;">
+                                                <div class="adm-company">
+                                                    <div class="adm-avatar adm-avatar--pendiente">
                                                         @ObtenerIniciales(op.PrestadorNombre)
                                                     </div>
                                                     <div>
-                                                        <div class="mr-cell-title" style="font-size: .85rem;">@op.PrestadorNombre</div>
+                                                        <div class="adm-company__name">@op.PrestadorNombre</div>
                                                         @if (!string.IsNullOrWhiteSpace(op.PrestadorRazonSocial))
                                                         {
-                                                            <div class="mr-cell-sub">@op.PrestadorRazonSocial</div>
+                                                            <div class="adm-company__meta">@op.PrestadorRazonSocial</div>
                                                         }
                                                     </div>
                                                 </div>
                                             </td>
                                             <td>
-                                                <span class="text-dark font-medium">@op.PasajeroNombre</span>
+                                                <span class="adm-company__name" style="font-weight: 600;">@op.PasajeroNombre</span>
                                             </td>
                                             <td>
-                                                <span class="mr-cell-mono">@FormatoPanel.Fecha(op.Fecha)</span>
+                                                <span class="adm-date-sub">
+                                                    <span class="material-symbols-outlined" style="font-size: 14px;">calendar_today</span>
+                                                    @FormatoPanel.Fecha(op.Fecha)
+                                                </span>
                                             </td>
-                                            <td class="text-end fw-semibold text-dark">
-                                                @FormatoPanel.Moneda(op.MontoTotal)
+                                            <td class="text-end">
+                                                <span class="adm-amount">@FormatoPanel.Moneda(op.MontoTotal)</span>
                                             </td>
-                                            <td class="text-end text-muted font-monospace small">
-                                                @op.PorcentajeComision%
+                                            <td class="text-end">
+                                                <span class="adm-pct-chip">@op.PorcentajeComision%</span>
                                             </td>
-                                            <td class="text-end fw-bold text-success font-monospace">
-                                                @FormatoPanel.Moneda(op.MontoComision)
+                                            <td class="text-end">
+                                                <span class="adm-amount adm-amount--commission">@FormatoPanel.Moneda(op.MontoComision)</span>
                                             </td>
                                             <td>
                                                 <EstadoBadge Estado="@op.EstadoViaje" />
@@ -228,13 +268,19 @@
                             </table>
                         </div>
 
-                        <div class="p-3 bg-light border-top d-flex align-items-center justify-content-between text-muted small">
+                        <div class="adm-table-footer">
                             <span>
-                                Total de operaciones auditadas: <strong class="text-dark">@_reporte.Operaciones.Count</strong>
+                                Total de operaciones auditadas: <strong style="color: #0b1c30;">@_reporte.Operaciones.Count</strong>
                             </span>
+                            @if (TieneFiltrosActivos)
+                            {
+                                <button type="button" class="adm-clear-link" @onclick="LimpiarFiltrosAsync" disabled="@_cargando">
+                                    Quitar filtros aplicados
+                                </button>
+                            }
                         </div>
-                    </div>
-                }
+                    }
+                </section>
             }
         </div>
     </div>
@@ -250,6 +296,12 @@
     private DateTime? _fechaHasta;
     private int _prestadorId = 0;
     private string _estadoViaje = string.Empty;
+
+    private bool TieneFiltrosActivos =>
+        _fechaDesde.HasValue ||
+        _fechaHasta.HasValue ||
+        _prestadorId > 0 ||
+        !string.IsNullOrWhiteSpace(_estadoViaje);
 
     protected override async Task OnInitializedAsync()
     {

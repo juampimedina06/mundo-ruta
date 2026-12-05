@@ -19,6 +19,8 @@ namespace MundoRuta.Servicios.Realtime
 
         event Action<NotificacionDTO>? NuevaNotificacionRecibida;
 
+        event Action<UbicacionChoferActualizadoDTO>? UbicacionChoferActualizada;
+
         Task IniciarConexionAsync(CancellationToken cancellationToken = default);
 
         Task UnirseAViaje(int viajeId, CancellationToken cancellationToken = default);
@@ -44,5 +46,11 @@ namespace MundoRuta.Servicios.Realtime
         Task UnirseAPrestadoresDisponibles(CancellationToken cancellationToken = default);
 
         Task SalirDePrestadoresDisponibles(CancellationToken cancellationToken = default);
+
+        Task UnirseAUsuario(int idUsuario, CancellationToken cancellationToken = default);
+
+        Task SalirDeUsuario(int idUsuario, CancellationToken cancellationToken = default);
+
+        Task ReportarUbicacionAsync(UbicacionGpsDTO dto, CancellationToken cancellationToken = default);
     }
 }

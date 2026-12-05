@@ -1,34 +1,53 @@
-.mr-badge--buscando {
-    background-color: var(--mr-azul-marino);
+.mr-badge--buscando,
+.mr-badge--pendiente,
+.mr-badge--contraofertado {
+    background-color: #FFF7ED;
+    color: #C2410C;
+    border-color: #FDBA74;
 }
 
 .mr-badge--asignado {
-    background-color: #1D4ED8;
-}
-
-.mr-badge--en-transito {
-    background-color: #0E7490;
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #BFDBFE;
 }
 
 .mr-badge--carga-subida {
-    background-color: #0369A1;
+    background-color: #F0F9FF;
+    color: #0369A1;
+    border-color: #BAE6FD;
+}
+
+.mr-badge--en-transito {
+    background-color: #ECFEFF;
+    color: #0E7490;
+    border-color: #A5F3FC;
 }
 
 .mr-badge--llegada-destino {
-    background-color: #6D28D9;
+    background-color: #F5F3FF;
+    color: #6D28D9;
+    border-color: #DDD6FE;
 }
 
 .mr-badge--finalizado,
-.mr-badge--aprobado {
-    background-color: var(--mr-exito);
+.mr-badge--aprobado,
+.mr-badge--pagado,
+.mr-badge--activo {
+    background-color: #ECFDF5;
+    color: #047857;
+    border-color: #6EE7B7;
 }
 
 .mr-badge--cancelado,
 .mr-badge--rechazado {
-    background-color: var(--mr-error);
+    background-color: #FEF2F2;
+    color: #B91C1C;
+    border-color: #FCA5A5;
 }
 
-.mr-badge--contraofertado,
-.mr-badge--pendiente {
-    background-color: var(--mr-naranja);
+.mr-badge--suspendido {
+    background-color: #F1F5F9;
+    color: #475569;
+    border-color: #CBD5E1;
 }

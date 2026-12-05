@@ -779,3 +779,113 @@ body:has(.chofer-nocturne) {
     min-width: 0 !important;
 }
 
+
+
+/* ==========================================================================
+   Leaflet Nocturno (Cabina y Hoja de Ruta del Chofer)
+   ========================================================================== */
+.cn-leaflet-host {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background-color: #0b1326;
+}
+
+/* Tema nocturno sobre tiles públicos de OpenStreetMap (sin API key) sin alterar marcadores ni rutas */
+.cn-leaflet-host .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(195deg) brightness(92%) contrast(92%) saturate(85%);
+}
+
+.cn-leaflet-host .leaflet-control-attribution {
+    background: rgba(11, 19, 38, 0.72) !important;
+    color: #94a3b8 !important;
+    font-size: 10px !important;
+}
+
+.cn-leaflet-host .leaflet-control-attribution a {
+    color: #7dd3fc !important;
+}
+
+.cn-leaflet-host .mr-map-pin-wrapper,
+.cn-leaflet-host .mr-map-truck-wrapper {
+    background: transparent;
+    border: none;
+}
+
+.cn-leaflet-host .mr-map-pin {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    border: 2.5px solid #070d1e;
+}
+
+.cn-leaflet-host .mr-map-pin span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: #ffffff;
+}
+
+.cn-leaflet-host .mr-map-pin--origen-oscuro {
+    background-color: #38bdf8;
+}
+
+.cn-leaflet-host .mr-map-pin--destino-oscuro {
+    width: 24px;
+    height: 24px;
+    background-color: #feb300;
+    box-shadow: 0 0 16px rgba(254, 179, 0, 0.5);
+}
+
+.cn-leaflet-host .mr-map-truck {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cn-leaflet-host .mr-map-truck--oscuro .mr-map-truck__pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: rgba(254, 179, 0, 0.35);
+    animation: cn-truck-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.cn-leaflet-host .mr-map-truck--oscuro .mr-map-truck__badge {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #0a122a;
+    border: 2.5px solid #feb300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 22px rgba(254, 179, 0, 0.45);
+}
+
+.cn-leaflet-host .mr-map-popup {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 12px;
+    color: #0a2240;
+}
+
+@keyframes cn-truck-ping {
+    0% {
+        transform: scale(0.75);
+        opacity: 0.8;
+    }
+    75%, 100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}

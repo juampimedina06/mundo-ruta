@@ -12,7 +12,8 @@
 @inject SesionEstado Sesion
 @inject IViajeHubService ViajeHubService
 @inject NavigationManager Navegacion
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Hoja de Ruta Operativa #@ViajeId | Mundo Ruta</PageTitle>
 
@@ -34,7 +35,7 @@
                     <span>@_errorGeneral</span>
                 </div>
                 <div class="d-flex gap-2">
-                    <button type="button" class="cn-btn cn-btn--primary" @onclick="CargarDatosAsync">Reintentar</button>
+                    <button type="button" class="cn-btn cn-btn--primary" @onclick="() => CargarDatosAsync()">Reintentar</button>
                     <a href="/chofer/home" class="cn-btn cn-btn--ghost">Volver al Panel</a>
                 </div>
             </div>
@@ -68,47 +69,87 @@
                                     </div>
                                 </div>
 
-                                <div class="cn-nav-hud__card d-flex align-items-center gap-2">
-                                    <div class="text-end">
-                                        <div class="cn-display" style="font-size: 15px; font-weight: 800; color: var(--cn-amber-bright); line-height: 1.1;">
-                                            @EstadosViajeUI.Etiqueta(_viaje.Estado).ToUpperInvariant()
+                                <div class="d-flex flex-column align-items-end gap-2">
+                                    <div class="cn-nav-hud__card d-flex align-items-center gap-2">
+                                        <div class="text-end">
+                                            <div class="cn-display" style="font-size: 15px; font-weight: 800; color: var(--cn-amber-bright); line-height: 1.1;">
+                                                @EstadosViajeUI.Etiqueta(_viaje.Estado).ToUpperInvariant()
+                                            </div>
+                                            <span class="cn-label-caps" style="font-size: 9px;">Estado en tiempo real</span>
                                         </div>
-                                        <span class="cn-label-caps" style="font-size: 9px;">Estado en tiempo real</span>
+                                        <span class="cn-pulse-dot cn-pulse-dot--emerald"></span>
                                     </div>
-                                    <span class="cn-pulse-dot cn-pulse-dot--emerald"></span>
+
+                                    <!-- Indicador GPS en HUD -->
+                                    <div class="cn-nav-hud__card d-flex align-items-center gap-2 py-1 px-3"
+                                         style="font-size: 11.5px; font-weight: 700; @EstiloBordeHudGps">
+                                        <span class="material-symbols-outlined" style="font-size: 16px; color: @ColorIconoHudGps;">@IconoHudGps</span>
+                                        <span style="color: @ColorTextoHudGps;">@TextoHudGps</span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Grilla nocturna + Curva de Ruta SVG -->
-                            <svg style="position: absolute; inset: 0; width: 100%; height: 100%;" viewBox="0 0 700 440" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                                <defs>
-                                    <pattern id="cnNavGrid" width="44" height="44" patternUnits="userSpaceOnUse">
-                                        <path d="M 44 0 L 0 0 0 44" fill="none" stroke="rgba(56,189,248,0.08)" stroke-width="1" />
-                                    </pattern>
-                                </defs>
-                                <rect width="700" height="440" fill="url(#cnNavGrid)" />
-                                <path d="M 110 340 C 190 295, 250 310, 340 235 C 420 170, 470 190, 585 110"
-                                      fill="none" stroke="#38bdf8" stroke-linecap="round" stroke-width="14" opacity="0.28" />
-                                <path d="M 110 340 C 190 295, 250 310, 340 235 C 420 170, 470 190, 585 110"
-                                      fill="none" stroke="#feb300" stroke-dasharray="10 6" stroke-linecap="round" stroke-width="5" />
-                                <circle cx="110" cy="340" r="10" fill="#070d1e" stroke="#38bdf8" stroke-width="4" />
-                                <circle cx="585" cy="110" r="11" fill="#070d1e" stroke="#feb300" stroke-width="4" />
-                            </svg>
+                            <!-- Mapa Nocturno Real (Leaflet) -->
+                            <div id="@_mapElementId" class="cn-leaflet-host" aria-label="Mapa de navegación en vivo del viaje"></div>
 
-                            <!-- Marcador del vehículo -->
-                            <div style="position: absolute; left: 48%; top: 53%; transform: translate(-50%, -50%); z-index: 15; pointer-events: none;">
-                                <div style="width: 38px; height: 38px; border-radius: 50%; background: #0a122a; border: 2px solid #feb300; display: flex; align-items: center; justify-content: center; color: #feb300; box-shadow: 0 0 22px rgba(254, 179, 0, 0.4);">
-                                    <span class="material-symbols-outlined" style="font-size: 20px; transform: rotate(45deg); font-variation-settings: 'FILL' 1;">navigation</span>
-                                </div>
-                            </div>
-
-                            <!-- Telemetría inferior del mapa -->
+                            <!-- Telemetría inferior del mapa + Simulador GPS -->
                             <div class="cn-nav-bottom-pills">
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
                                     <div class="cn-nav-tele-pill">
                                         <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cn-secondary);"></span>
-                                        <span class="text-truncate" style="max-width: 280px;">@_viaje.Origen → @_viaje.Destino</span>
+                                        <span class="text-truncate" style="max-width: 240px;">@_viaje.Origen → @_viaje.Destino</span>
                                     </div>
+
+                                    @if (_metricasRuta.DistanciaRestanteKm.HasValue)
+                                    {
+                                        <div class="cn-nav-tele-pill">
+                                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--cn-amber);">straighten</span>
+                                            <span>Restan @CalculadorRutaGps.FormatearDistancia(_metricasRuta.DistanciaRestanteKm)</span>
+                                        </div>
+                                    }
+
+                                    @if (_ultimaEmisionGps.HasValue)
+                                    {
+                                        <div class="cn-nav-tele-pill">
+                                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--cn-secondary);">sensors</span>
+                                            <span>GPS @CalculadorRutaGps.FormatearUltimaSenal(_ultimaEmisionGps)</span>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!ViajeTerminadoOCancelado)
+                                    {
+                                        <button type="button"
+                                                class="cn-btn @(_simulandoRuta ? "cn-btn--amber" : "cn-btn--primary")"
+                                                style="padding: 0.4rem 0.75rem; min-height: 34px; font-size: 12px;"
+                                                title="Modo Simulación / Fallback en ruta para probar GPS sin dispositivo físico"
+                                                @onclick="AlternarSimulacionRutaAsync">
+                                            <span class="material-symbols-outlined" style="font-size: 16px;">@(_simulandoRuta ? "stop_circle" : "play_arrow")</span>
+                                            <span>@(_simulandoRuta ? "Detener simulación" : (_estadoGpsHud == EstadoGpsHud.PermisoRequerido ? "Usar GPS Simulado" : "Simular avance GPS"))</span>
+                                        </button>
+                                    }
+                                    <button type="button"
+                                            class="cn-icon-btn"
+                                            style="width: 34px; height: 34px;"
+                                            title="Acercar mapa"
+                                            @onclick="AcercarMapaAsync">
+                                        <span class="material-symbols-outlined" style="font-size: 17px;">add</span>
+                                    </button>
+                                    <button type="button"
+                                            class="cn-icon-btn"
+                                            style="width: 34px; height: 34px;"
+                                            title="Alejar mapa"
+                                            @onclick="AlejarMapaAsync">
+                                        <span class="material-symbols-outlined" style="font-size: 17px;">remove</span>
+                                    </button>
+                                    <button type="button"
+                                            class="cn-icon-btn"
+                                            style="width: 34px; height: 34px;"
+                                            title="Centrar en vehículo"
+                                            @onclick="CentrarEnVehiculoAsync">
+                                        <span class="material-symbols-outlined" style="font-size: 17px; color: var(--cn-secondary);">my_location</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -479,6 +520,38 @@
         (5, "Finalizado")
     };
 
+    private enum EstadoGpsHud
+    {
+        Detenido,
+        Iniciando,
+        Transmitiendo,
+        Simulado,
+        PermisoRequerido
+    }
+
+    private readonly string _mapElementId = "cn-viaje-map-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly string _gpsClave = "cn-viaje-gps-" + Guid.NewGuid().ToString("N")[..8];
+    private DotNetObjectReference<ViajeActivo>? _dotNetRef;
+    private bool _mapaInicializado;
+    private bool _gpsIniciado;
+    private bool _desechado;
+    private int _viajeMapaId;
+
+    private double? _latOrigen;
+    private double? _lonOrigen;
+    private double? _latDestino;
+    private double? _lonDestino;
+    private double? _latActual;
+    private double? _lonActual;
+    private double? _rumboActual;
+    private double? _velocidadActual;
+    private double? _precisionGpsMetros;
+    private DateTime? _ultimaEmisionGps;
+    private MetricasRutaGps _metricasRuta = new MetricasRutaGps();
+    private EstadoGpsHud _estadoGpsHud = EstadoGpsHud.Detenido;
+
+    private bool _simulandoRuta;
+
     private bool _cargando = true;
     private bool _procesandoAccion;
     private bool _enviandoMensaje;
@@ -491,6 +564,61 @@
     private ValidarEntregaDTO _validarEntregaDto = new() { PuntajePasajero = 5 };
 
     private string EstadoNormalizado => EstadosViaje.Normalizar(_viaje?.Estado);
+
+    private bool DebeTransmitirGps =>
+        EstadoNormalizado == "asignado"
+        || EstadoNormalizado == "carga-subida"
+        || EstadoNormalizado == "en-transito"
+        || EstadoNormalizado == "llegada-destino";
+
+    private bool ViajeTerminadoOCancelado =>
+        EstadoNormalizado == "finalizado"
+        || EstadoNormalizado == "cancelado";
+
+    private string TextoHudGps => _estadoGpsHud switch
+    {
+        EstadoGpsHud.Transmitiendo => _precisionGpsMetros.HasValue
+            ? $"GPS Transmitiendo • Precisión {Math.Round(_precisionGpsMetros.Value):0} m"
+            : "GPS Transmitiendo",
+        EstadoGpsHud.Simulado => "GPS Simulado Activo",
+        EstadoGpsHud.PermisoRequerido => "Permiso GPS requerido",
+        EstadoGpsHud.Iniciando => "Iniciando GPS...",
+        _ => "Transmisión GPS detenida"
+    };
+
+    private string IconoHudGps => _estadoGpsHud switch
+    {
+        EstadoGpsHud.Transmitiendo => "satellite_alt",
+        EstadoGpsHud.Simulado => "route",
+        EstadoGpsHud.PermisoRequerido => "location_disabled",
+        EstadoGpsHud.Iniciando => "gps_not_fixed",
+        _ => "gps_off"
+    };
+
+    private string ColorIconoHudGps => _estadoGpsHud switch
+    {
+        EstadoGpsHud.Transmitiendo => "var(--cn-secondary)",
+        EstadoGpsHud.Simulado => "var(--cn-amber-bright)",
+        EstadoGpsHud.PermisoRequerido => "#f87171",
+        EstadoGpsHud.Iniciando => "var(--cn-sky)",
+        _ => "var(--cn-on-surface-variant)"
+    };
+
+    private string ColorTextoHudGps => _estadoGpsHud switch
+    {
+        EstadoGpsHud.Transmitiendo => "#6ffbbe",
+        EstadoGpsHud.Simulado => "var(--cn-amber-bright)",
+        EstadoGpsHud.PermisoRequerido => "#fca5a5",
+        _ => "var(--cn-text-white)"
+    };
+
+    private string EstiloBordeHudGps => _estadoGpsHud switch
+    {
+        EstadoGpsHud.Transmitiendo => "border: 1px solid rgba(16, 185, 129, 0.45);",
+        EstadoGpsHud.Simulado => "border: 1px solid rgba(254, 179, 0, 0.45);",
+        EstadoGpsHud.PermisoRequerido => "border: 1px solid rgba(248, 113, 113, 0.55);",
+        _ => "border: 1px solid rgba(148, 163, 184, 0.25);"
+    };
 
     private int PasoActual => EstadoNormalizado switch
     {
@@ -507,11 +635,390 @@
         ViajeHubService.EstadoViajeActualizado += OnEstadoViajeActualizado;
         ViajeHubService.NuevoMensajeChat += OnNuevoMensajeChat;
         await CargarDatosAsync();
+        await UnirseAlHubViajeAsync();
     }
 
-    private async Task CargarDatosAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _cargando = true;
+        if (_desechado || _viaje is null)
+        {
+            return;
+        }
+
+        if (!_mapaInicializado || _viajeMapaId != _viaje.Id)
+        {
+            await InicializarMapaAsync();
+        }
+
+        if (_mapaInicializado)
+        {
+            if (ViajeTerminadoOCancelado)
+            {
+                if (_gpsIniciado || _simulandoRuta)
+                {
+                    await DetenerTransmisionGpsAsync();
+                }
+            }
+            else if (DebeTransmitirGps && !_gpsIniciado && !_simulandoRuta)
+            {
+                await IniciarTransmisionGpsRealAsync();
+            }
+        }
+    }
+
+    private async Task IniciarTransmisionGpsRealAsync()
+    {
+        if (_desechado || !DebeTransmitirGps)
+        {
+            return;
+        }
+
+        _gpsIniciado = true;
+        _simulandoRuta = false;
+        _estadoGpsHud = EstadoGpsHud.Iniciando;
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+
+        try
+        {
+            bool iniciado = await JS.InvokeAsync<bool>("gpsTracker.iniciar", _gpsClave, _dotNetRef, 4000);
+            if (!iniciado)
+            {
+                _estadoGpsHud = EstadoGpsHud.PermisoRequerido;
+            }
+        }
+        catch
+        {
+            _estadoGpsHud = EstadoGpsHud.PermisoRequerido;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task DetenerTransmisionGpsAsync()
+    {
+        _gpsIniciado = false;
+        _simulandoRuta = false;
+        _estadoGpsHud = EstadoGpsHud.Detenido;
+
+        try
+        {
+            await JS.InvokeVoidAsync("gpsTracker.detener", _gpsClave);
+        }
+        catch
+        {
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task UnirseAlHubViajeAsync()
+    {
+        int idObjetivo = _viaje?.Id ?? ViajeId;
+        if (idObjetivo <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await ViajeHubService.IniciarConexionAsync();
+            await ViajeHubService.UnirseAViaje(idObjetivo);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task InicializarMapaAsync()
+    {
+        if (_viaje is null)
+        {
+            return;
+        }
+
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+
+        object opciones = new
+        {
+            temaOscuro = true,
+            mostrarControlZoom = false,
+            latOrigen = _latOrigen,
+            lonOrigen = _lonOrigen,
+            latDestino = _latDestino,
+            lonDestino = _lonDestino,
+            latChofer = _latActual,
+            lonChofer = _lonActual,
+            origenTexto = _viaje.Origen,
+            destinoTexto = _viaje.Destino,
+            nombreChofer = Sesion.Nombre ?? "Chofer",
+            estadoTexto = EstadosViajeUI.Etiqueta(_viaje.Estado)
+        };
+
+        try
+        {
+            bool iniciado = await JS.InvokeAsync<bool>("mundoRutaMapa.inicializar", _mapElementId, opciones, _dotNetRef);
+            if (iniciado)
+            {
+                _mapaInicializado = true;
+                _viajeMapaId = _viaje.Id;
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task NotificarCoordenadasRutaResueltas(double? latOrigen, double? lonOrigen, double? latDestino, double? lonDestino)
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(latOrigen, lonOrigen))
+        {
+            _latOrigen = latOrigen;
+            _lonOrigen = lonOrigen;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(latDestino, lonDestino))
+        {
+            _latDestino = latDestino;
+            _lonDestino = lonDestino;
+        }
+
+        RecalcularMetricas();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task NotificarLecturaGps(
+        double latitud,
+        double longitud,
+        double? rumbo,
+        double? velocidad,
+        double? precisionMetros,
+        bool esSimulada)
+    {
+        if (_desechado || _viaje is null)
+        {
+            return;
+        }
+
+        if (ViajeTerminadoOCancelado)
+        {
+            await DetenerTransmisionGpsAsync();
+            return;
+        }
+
+        if (!CalculadorRutaGps.EsCoordenadaValida(latitud, longitud))
+        {
+            return;
+        }
+
+        _latActual = latitud;
+        _lonActual = longitud;
+        _rumboActual = rumbo;
+        _velocidadActual = velocidad;
+        _precisionGpsMetros = precisionMetros;
+        _ultimaEmisionGps = DateTime.Now;
+        _estadoGpsHud = esSimulada ? EstadoGpsHud.Simulado : EstadoGpsHud.Transmitiendo;
+        RecalcularMetricas();
+
+        if (_mapaInicializado)
+        {
+            try
+            {
+                await JS.InvokeAsync<bool>(
+                    "mundoRutaMapa.actualizarUbicacion",
+                    _mapElementId,
+                    latitud,
+                    longitud,
+                    Sesion.Nombre ?? "Chofer",
+                    EstadosViajeUI.Etiqueta(_viaje.Estado));
+            }
+            catch
+            {
+            }
+        }
+
+        if (DebeTransmitirGps || esSimulada)
+        {
+            try
+            {
+                UbicacionGpsDTO dto = new UbicacionGpsDTO
+                {
+                    IdViaje = _viaje.Id,
+                    IdChofer = _viaje.IdChofer,
+                    Latitud = latitud,
+                    Longitud = longitud,
+                    Rumbo = _rumboActual,
+                    VelocidadKmh = _velocidadActual,
+                    PrecisionMetros = _precisionGpsMetros,
+                    EsSimulada = esSimulada,
+                    FechaHora = _ultimaEmisionGps.Value
+                };
+
+                await ViajeHubService.ReportarUbicacionAsync(dto);
+            }
+            catch
+            {
+            }
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task NotificarEstadoErrorGps(string codigo, string mensaje)
+    {
+        if (_desechado || _simulandoRuta)
+        {
+            return;
+        }
+
+        _estadoGpsHud = EstadoGpsHud.PermisoRequerido;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task NotificarSimulacionFinalizada()
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        _simulandoRuta = false;
+        _estadoGpsHud = EstadoGpsHud.Detenido;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AlternarSimulacionRutaAsync()
+    {
+        if (_viaje is null || ViajeTerminadoOCancelado)
+        {
+            return;
+        }
+
+        if (_simulandoRuta)
+        {
+            _simulandoRuta = false;
+            try
+            {
+                await JS.InvokeVoidAsync("gpsTracker.detenerSimulacion", _gpsClave);
+            }
+            catch
+            {
+            }
+
+            if (DebeTransmitirGps)
+            {
+                _gpsIniciado = false;
+                await IniciarTransmisionGpsRealAsync();
+            }
+            else
+            {
+                _estadoGpsHud = EstadoGpsHud.Detenido;
+                StateHasChanged();
+            }
+
+            return;
+        }
+
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        _simulandoRuta = true;
+        _gpsIniciado = false;
+        _estadoGpsHud = EstadoGpsHud.Simulado;
+
+        try
+        {
+            await JS.InvokeAsync<bool>(
+                "gpsTracker.iniciarSimulacion",
+                _gpsClave,
+                _latOrigen,
+                _lonOrigen,
+                _latDestino,
+                _lonDestino,
+                3500,
+                _dotNetRef);
+        }
+        catch
+        {
+            _simulandoRuta = false;
+        }
+
+        StateHasChanged();
+    }
+
+    private void RecalcularMetricas()
+    {
+        _metricasRuta = CalculadorRutaGps.CalcularMetricas(
+            _latOrigen,
+            _lonOrigen,
+            _latDestino,
+            _lonDestino,
+            _latActual,
+            _lonActual,
+            _viaje?.Estado,
+            _ultimaEmisionGps);
+    }
+
+    private async Task CentrarEnVehiculoAsync()
+    {
+        if (!_mapaInicializado)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.centrarEnCamion", _mapElementId);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task AcercarMapaAsync()
+    {
+        if (!_mapaInicializado)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.acercar", _mapElementId);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task AlejarMapaAsync()
+    {
+        if (!_mapaInicializado)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.alejar", _mapElementId);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task CargarDatosAsync(bool mostrarCargando = true)
+    {
+        if (mostrarCargando)
+        {
+            _cargando = true;
+        }
         _errorGeneral = null;
         try
         {
@@ -523,7 +1030,23 @@
             else
             {
                 _viaje = resp.Respuesta;
+                RecalcularMetricas();
                 await CargarMensajesChatAsync();
+
+                if (_mapaInicializado)
+                {
+                    try
+                    {
+                        await JS.InvokeVoidAsync(
+                            "mundoRutaMapa.actualizarMetadatos",
+                            _mapElementId,
+                            Sesion.Nombre ?? "Chofer",
+                            EstadosViajeUI.Etiqueta(_viaje.Estado));
+                    }
+                    catch
+                    {
+                    }
+                }
             }
         }
         catch (Exception ex)
@@ -551,7 +1074,31 @@
             }
             else
             {
-                await CargarDatosAsync();
+                await CargarDatosAsync(mostrarCargando: false);
+
+                if (_viaje is not null && DebeTransmitirGps && CalculadorRutaGps.EsCoordenadaValida(_latActual, _lonActual))
+                {
+                    try
+                    {
+                        UbicacionGpsDTO ubicacionInmediata = new UbicacionGpsDTO
+                        {
+                            IdViaje = _viaje.Id,
+                            IdChofer = _viaje.IdChofer,
+                            Latitud = _latActual!.Value,
+                            Longitud = _lonActual!.Value,
+                            Rumbo = _rumboActual,
+                            VelocidadKmh = _velocidadActual,
+                            PrecisionMetros = _precisionGpsMetros,
+                            EsSimulada = _simulandoRuta,
+                            FechaHora = DateTime.Now
+                        };
+
+                        await ViajeHubService.ReportarUbicacionAsync(ubicacionInmediata);
+                    }
+                    catch
+                    {
+                    }
+                }
             }
         }
         catch (Exception ex)
@@ -587,6 +1134,7 @@
             else
             {
                 _viaje.Estado = EstadosViaje.Finalizado;
+                await DetenerTransmisionGpsAsync();
                 await Task.Delay(1000);
                 Navegacion.NavigateTo("/chofer/home");
             }
@@ -662,7 +1210,13 @@
         {
             InvokeAsync(async () =>
             {
-                await CargarDatosAsync();
+                string nuevoEstado = EstadosViaje.Normalizar(dto.Estado);
+                if (nuevoEstado == "finalizado" || nuevoEstado == "cancelado")
+                {
+                    await DetenerTransmisionGpsAsync();
+                }
+
+                await CargarDatosAsync(mostrarCargando: false);
                 StateHasChanged();
             });
         }
@@ -744,9 +1298,45 @@
         _errorValidacion = string.Empty;
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        if (_desechado)
+        {
+            return;
+        }
+
+        _desechado = true;
+        _gpsIniciado = false;
+        _simulandoRuta = false;
+
         ViajeHubService.EstadoViajeActualizado -= OnEstadoViajeActualizado;
         ViajeHubService.NuevoMensajeChat -= OnNuevoMensajeChat;
+
+        try
+        {
+            await JS.InvokeVoidAsync("gpsTracker.detener", _gpsClave);
+            if (_mapaInicializado)
+            {
+                await JS.InvokeVoidAsync("mundoRutaMapa.destruir", _mapElementId);
+            }
+        }
+        catch
+        {
+        }
+
+        int idSalir = _viaje?.Id ?? ViajeId;
+        if (idSalir > 0 && ViajeHubService.EstaConectado)
+        {
+            try
+            {
+                await ViajeHubService.SalirDeViaje(idSalir);
+            }
+            catch
+            {
+            }
+        }
+
+        _dotNetRef?.Dispose();
+        _dotNetRef = null;
     }
 }

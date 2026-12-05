@@ -6,80 +6,188 @@
 <PageTitle>Configuración | Mundo Ruta</PageTitle>
 
 <RoleGuard Permitidos="@Roles.Admin">
-    <div class="mr-page">
-        <div class="mr-container">
-            <div class="mr-context-header">
-                <nav class="mr-breadcrumb" aria-label="Ruta de navegación">
-                    <a href="/admin/dashboard">Inicio</a>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span>Administración</span>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span class="mr-breadcrumb__current">Configuración del Sistema</span>
-                </nav>
+    <div class="adm-surface">
+        <div class="adm-container">
+            <!-- Banner Ejecutivo Superior -->
+            <section class="adm-hero">
+                <div class="adm-hero__inner">
+                    <nav class="adm-breadcrumb" aria-label="Ruta de navegación">
+                        <a href="/admin/dashboard">Inicio</a>
+                        <span>/</span>
+                        <span>Administración</span>
+                        <span>/</span>
+                        <span class="adm-breadcrumb__current">Configuración del Sistema</span>
+                    </nav>
 
-                <div class="mr-header-main">
-                    <div>
-                        <h1 class="mr-header-title">Parámetros Generales del Sistema</h1>
-                        <p class="mr-header-desc">
-                            Ajustá el porcentaje de recargo cuando el pasajero solicita viajar con acompañante.
-                        </p>
+                    <div class="adm-hero__row">
+                        <div>
+                            <div class="adm-hero__title-group">
+                                <h1 class="adm-hero__title">Parámetros Generales del Sistema</h1>
+                                <span class="adm-live-chip">
+                                    <span class="adm-live-chip__dot"></span>
+                                    Tarifas &amp; Reglas
+                                </span>
+                            </div>
+                            <p class="adm-hero__desc">
+                                Ajustá el porcentaje de recargo aplicado automáticamente cuando el pasajero solicita viajar con acompañante.
+                            </p>
+                        </div>
+
+                        <div class="adm-hero__actions">
+                            <a class="adm-btn-refresh" href="/admin/dashboard">
+                                <span class="material-symbols-outlined" style="font-size: 16px;">arrow_back</span>
+                                Volver al panel
+                            </a>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             @if (!string.IsNullOrWhiteSpace(_mensajeExito))
             {
-                <div class="mr-alert mr-alert--exito mb-3">@_mensajeExito</div>
+                <div class="adm-alert adm-alert--flush adm-alert--success">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">check_circle</span>
+                    <span>@_mensajeExito</span>
+                </div>
             }
 
             @if (!string.IsNullOrWhiteSpace(_error))
             {
-                <div class="mr-alert mr-alert--error mb-3">@_error</div>
+                <div class="adm-alert adm-alert--flush adm-alert--error">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                    <span>@_error</span>
+                </div>
             }
 
-            <div class="mr-tabla-card p-4" style="max-width: 560px;">
-                <h2 class="h5 fw-bold text-dark mb-2">Recargo por Acompañante (CU-44)</h2>
-                <p class="text-muted small mb-3">
-                    Este porcentaje se suma automáticamente sobre el monto ofrecido cuando el solicitante marca la opción <strong>Lleva acompañante</strong> al publicar un viaje.
-                </p>
-
-                @if (_cargando)
-                {
-                    <div class="py-3 text-muted small">Cargando configuración actual...</div>
-                }
-                else
-                {
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Porcentaje de recargo (%)</label>
-                        <input type="number"
-                               class="form-control"
-                               min="0"
-                               max="100"
-                               step="0.5"
-                               @bind="_porcentaje" />
+            <div class="adm-config-grid">
+                <!-- Tarjeta de Configuración -->
+                <section class="adm-workspace">
+                    <div class="adm-workspace__header">
+                        <div class="adm-workspace__heading">
+                            <div class="adm-workspace__icon">
+                                <span class="material-symbols-outlined">tune</span>
+                            </div>
+                            <div>
+                                <h2 class="adm-workspace__title">Recargo por Acompañante (CU-44)</h2>
+                                <p class="adm-workspace__subtitle">
+                                    Se suma sobre el monto ofrecido cuando el solicitante marca <strong>Lleva acompañante</strong> al publicar un viaje.
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button"
-                                class="btn btn-primary"
-                                disabled="@_guardando"
-                                @onclick="GuardarRecargoAsync">
-                            @(_guardando ? "Guardando..." : "Guardar porcentaje")
-                        </button>
-                        <a class="btn btn-outline-secondary" href="/admin/dashboard">Volver al panel</a>
+                    @if (_cargando)
+                    {
+                        <div class="adm-loading">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                            <span>Cargando configuración actual...</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="adm-config-body">
+                            <div class="adm-field">
+                                <label class="adm-field__label" for="recargo-input">Porcentaje de recargo (%)</label>
+                                <div class="adm-percent-input-wrap">
+                                    <input id="recargo-input"
+                                           type="number"
+                                           class="adm-percent-input"
+                                           min="0"
+                                           max="100"
+                                           step="0.5"
+                                           @bind="_porcentaje"
+                                           @bind:event="oninput" />
+                                    <span class="adm-percent-suffix">%</span>
+                                </div>
+                            </div>
+
+                            <div class="adm-field">
+                                <span class="adm-field__label">Valores rápidos</span>
+                                <div class="adm-presets">
+                                    @foreach (decimal preset in PresetsRecargo)
+                                    {
+                                        <button type="button"
+                                                class="adm-preset-btn @(_porcentaje == preset ? "adm-preset-btn--active" : string.Empty)"
+                                                @onclick="() => SeleccionarPreset(preset)">
+                                            @preset.ToString("0")%
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 pt-2">
+                                <button type="button"
+                                        class="adm-btn-primary"
+                                        disabled="@_guardando"
+                                        @onclick="GuardarRecargoAsync">
+                                    @if (_guardando)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">save</span>
+                                    }
+                                    <span>@(_guardando ? "Guardando..." : "Guardar porcentaje")</span>
+                                </button>
+                                <a class="adm-btn-secondary" href="/admin/dashboard">Volver al panel</a>
+                            </div>
+                        </div>
+                    }
+                </section>
+
+                <!-- Tarjeta de Simulación en Tiempo Real -->
+                <section class="adm-workspace">
+                    <div class="adm-workspace__header">
+                        <div class="adm-workspace__heading">
+                            <div class="adm-workspace__icon">
+                                <span class="material-symbols-outlined">calculate</span>
+                            </div>
+                            <div>
+                                <h2 class="adm-workspace__title">Simulación de Tarifa</h2>
+                                <p class="adm-workspace__subtitle">
+                                    Vista previa inmediata del impacto sobre un flete de referencia.
+                                </p>
+                            </div>
+                        </div>
                     </div>
-                }
+
+                    <div class="adm-preview-box">
+                        <div class="adm-preview-row">
+                            <span>Monto base del viaje</span>
+                            <strong style="color: #0b1c30;">@FormatoPanel.Moneda(TarifaEjemplo)</strong>
+                        </div>
+                        <div class="adm-preview-row">
+                            <span>Recargo por acompañante (+@PorcentajeSeguro.ToString("0.##")%)</span>
+                            <strong style="color: #047857;">+ @FormatoPanel.Moneda(MontoRecargoEjemplo)</strong>
+                        </div>
+                        <div class="adm-preview-total">
+                            <span>Total con acompañante</span>
+                            <span>@FormatoPanel.Moneda(TotalEjemplo)</span>
+                        </div>
+                        <p class="m-0" style="font-size: 12px; color: #64748b; line-height: 1.5;">
+                            El nuevo porcentaje comenzará a aplicarse a todas las solicitudes de viaje creadas a partir del momento en que guardes los cambios.
+                        </p>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
 </RoleGuard>
 
 @code {
+    private static readonly decimal[] PresetsRecargo = { 0m, 10m, 15m, 20m, 25m };
+    private const decimal TarifaEjemplo = 30000m;
+
     private decimal _porcentaje = 15m;
     private bool _cargando = true;
     private bool _guardando;
     private string? _mensajeExito;
     private string? _error;
+
+    private decimal PorcentajeSeguro => Math.Clamp(_porcentaje, 0m, 100m);
+    private decimal MontoRecargoEjemplo => Math.Round(TarifaEjemplo * (PorcentajeSeguro / 100m), 2, MidpointRounding.AwayFromZero);
+    private decimal TotalEjemplo => TarifaEjemplo + MontoRecargoEjemplo;
 
     private sealed class RecargoRespDto
     {
@@ -89,12 +197,19 @@
     protected override async Task OnInitializedAsync()
     {
         _cargando = true;
-        var resp = await Http.GetAsync<RecargoRespDto>("api/admin/configuracion/recargo-acompanante");
+        HttpResp<RecargoRespDto> resp = await Http.GetAsync<RecargoRespDto>("api/admin/configuracion/recargo-acompanante");
         if (!resp.Error && resp.Respuesta is not null)
         {
             _porcentaje = resp.Respuesta.porcentajeRecargoAcompanante;
         }
         _cargando = false;
+    }
+
+    private void SeleccionarPreset(decimal valor)
+    {
+        _porcentaje = valor;
+        _mensajeExito = null;
+        _error = null;
     }
 
     private async Task GuardarRecargoAsync()
@@ -103,12 +218,12 @@
         _mensajeExito = null;
         _error = null;
 
-        var dto = new ConfiguracionRecargoDTO
+        ConfiguracionRecargoDTO dto = new ConfiguracionRecargoDTO
         {
             PorcentajeRecargoAcompanante = _porcentaje
         };
 
-        var resp = await Http.PutAsync<ConfiguracionRecargoDTO, object>("api/admin/configuracion/recargo-acompanante", dto);
+        HttpResp<object> resp = await Http.PutAsync<ConfiguracionRecargoDTO, object>("api/admin/configuracion/recargo-acompanante", dto);
         if (resp.Error)
         {
             _error = await resp.ObtenerMensajeAsync("No se pudo actualizar el recargo.");

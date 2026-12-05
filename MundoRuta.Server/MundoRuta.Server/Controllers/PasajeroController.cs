@@ -5,6 +5,7 @@ using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio.Repositorios;
 using MundoRuta.Server.Hubs;
+using MundoRuta.Server.Servicios;
 using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 using MundoRuta.Shared.DTO.Realtime;
@@ -18,12 +19,21 @@ namespace MundoRuta.Server.Controllers
         private readonly IViajeRepositorio repositorio;
         private readonly AppDbContext _context;
         private readonly IHubContext<ViajeHub> _hubContext;
+        private readonly INotificacionEmisor _notificador;
+        private readonly IUbicacionViajeStore _ubicacionStore;
 
-        public PasajeroController(IViajeRepositorio repositorio, AppDbContext context, IHubContext<ViajeHub> hubContext)
+        public PasajeroController(
+            IViajeRepositorio repositorio,
+            AppDbContext context,
+            IHubContext<ViajeHub> hubContext,
+            INotificacionEmisor notificador,
+            IUbicacionViajeStore ubicacionStore)
         {
             this.repositorio = repositorio;
             _context = context;
             _hubContext = hubContext;
+            _notificador = notificador;
+            _ubicacionStore = ubicacionStore;
         }
 
         [HttpPut("viajes/{id:int}/cancelar")]
@@ -84,6 +94,18 @@ namespace MundoRuta.Server.Controllers
                         .SendAsync("EstadoViajeActualizado", estadoDto);
                 }
             }
+
+            string textoCancelado = $"Viaje #MR-{viaje.Id} cancelado";
+
+            if (viaje.IdUsuario > 0)
+            {
+                await _notificador.CrearYEmitirAsync(
+                    viaje.IdUsuario, "Viaje cancelado", textoCancelado, "VIAJE", $"/viajes/{viaje.Id}");
+            }
+
+            int usuarioChofer = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
+            await _notificador.CrearYEmitirAsync(
+                usuarioChofer, "Viaje cancelado", textoCancelado, "VIAJE", $"/chofer/viaje-activo/{viaje.Id}");
 
             return Ok(new { mensaje = "Viaje cancelado con éxito" });
         }
@@ -169,6 +191,21 @@ namespace MundoRuta.Server.Controllers
 
             await repositorio.Update(viaje);
 
+            string tituloResp = dto.Aceptar ? "Viaje confirmado" : "Viaje cancelado";
+            string textoResp = dto.Aceptar
+                ? $"Viaje #MR-{id} confirmado/asignado"
+                : $"Viaje #MR-{id} cancelado";
+
+            if (viaje.IdUsuario > 0)
+            {
+                await _notificador.CrearYEmitirAsync(
+                    viaje.IdUsuario, tituloResp, textoResp, "VIAJE", $"/viajes/{id}");
+            }
+
+            int usuarioChoferResp = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
+            await _notificador.CrearYEmitirAsync(
+                usuarioChoferResp, tituloResp, textoResp, "VIAJE", $"/chofer/viaje-activo/{id}");
+
             return Ok(new
             {
                 mensaje = dto.Aceptar ? "Contraoferta aceptada" : "Contraoferta rechazada"
@@ -224,6 +261,8 @@ namespace MundoRuta.Server.Controllers
                 });
             }
 
+            UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(v.Id);
+
             var dto = new ViajeDetalladoDTO
             {
                 Id = v.Id,
@@ -259,7 +298,10 @@ namespace MundoRuta.Server.Controllers
                 IdVehiculo = v.IdVehiculo,
                 Patente = v.Vehiculo?.Patente,
                 Marca = v.Vehiculo?.Marca,
-                CalificadoPorPasajero = v.CalificadoPorPasajero
+                CalificadoPorPasajero = v.CalificadoPorPasajero,
+                LatitudActualChofer = ultimaUbicacion?.Latitud,
+                LongitudActualChofer = ultimaUbicacion?.Longitud,
+                UltimaActualizacionGps = ultimaUbicacion?.FechaHora
             };
 
             return Ok(dto);
@@ -386,6 +428,14 @@ namespace MundoRuta.Server.Controllers
                     await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("ViajeAsignado", asignadoDto);
                 }
 
+                string textoAsignado = $"Viaje #MR-{viaje.Id} confirmado/asignado";
+                await _notificador.CrearYEmitirAsync(
+                                       ofertaSeleccionada.IdPrestador, "Viaje confirmado", textoAsignado, "VIAJE", $"/viajes/{viaje.Id}");
+
+                int usuarioChoferSel = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
+                await _notificador.CrearYEmitirAsync(
+                    usuarioChoferSel, "Viaje asignado", textoAsignado, "VIAJE", $"/chofer/viaje-activo/{viaje.Id}");
+
                 return Ok(new { mensaje = "OFERTA SELECCIONADA CORRECTAMENTE", idViaje = viaje.Id, monto = viaje.Monto });
             }
             catch (Exception ex)
@@ -394,5 +444,21 @@ namespace MundoRuta.Server.Controllers
                 return BadRequest("ERROR AL SELECCIONAR LA OFERTA");
             }
         }
+
+        private async Task<int> ObtenerUsuarioIdChoferAsync(int? idChofer)
+        {
+            if (idChofer == null || idChofer <= 0) return 0;
+
+            var chofer = await _context.Choferes
+                .AsNoTracking()
+                .Include(c => c.Usuario)
+                .FirstOrDefaultAsync(c => c.Id == idChofer.Value);
+
+            return chofer?.Usuario?.Id ?? 0;
+        }
+
+
+
+
     }
 }

@@ -2,7 +2,7 @@
 @using MundoRuta.Shared.DTO
 @using MundoRuta.Shared.DTO.Realtime
 @using System.Globalization
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IViajePasajeroServicio Viajes
 @inject IViajeHubService Hub
 @inject SesionEstado Sesion
@@ -119,7 +119,7 @@
                                 @_viaje.Origen (Origen)
                             </span>
                             <span class="sv-progress-center">
-                                @PorcentajeRecorrido% Recorrido Completado (@EstadosViajeUI.EtiquetaSeguimiento(_viaje.Estado))
+                                @PorcentajeRecorrido% Recorrido Completado (@EstadosViajeUI.EtiquetaSeguimiento(_viaje.Estado))@if (_metricasGps.DistanciaRestanteKm.HasValue){<text> · Restan @CalculadorRutaGps.FormatearDistancia(_metricasGps.DistanciaRestanteKm)</text>}
                             </span>
                             <span class="sv-progress-endpoint">
                                 <span class="material-symbols-outlined sv-icon-16 sv-text-primary-container">location_on</span>
@@ -271,64 +271,23 @@
                                 </div>
                             </div>
 
-                            <!-- Lienzo Interactivo del Mapa -->
-                            <div class="sv-map-canvas">
-                                <svg class="sv-map-svg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
-                                    <defs>
-                                        <linearGradient id="routeGradient" x1="0%" x2="100%" y1="100%" y2="0%">
-                                            <stop offset="0%" stop-color="#006c49"></stop>
-                                            <stop offset="65%" stop-color="#6cf8bb"></stop>
-                                            <stop offset="100%" stop-color="#0a2240"></stop>
-                                        </linearGradient>
-                                        <filter height="140%" id="glow" width="140%" x="-20%" y="-20%">
-                                            <feDropShadow dx="0" dy="2" flood-color="#0a2240" flood-opacity="0.3" stdDeviation="4"></feDropShadow>
-                                        </filter>
-                                    </defs>
-                                    <!-- Manzanas urbanas sutiles -->
-                                    <rect fill="#e9effa" height="100%" width="100%"></rect>
-                                    <path d="M-20,90 Q120,40 280,120 T540,80 T850,150" fill="none" opacity="0.6" stroke="#d5e3ff" stroke-width="42"></path>
-                                    <path d="M120,-30 L190,520" fill="none" opacity="0.5" stroke="#d5e3ff" stroke-width="32"></path>
-                                    <path d="M410,-20 L460,520" fill="none" opacity="0.5" stroke="#d5e3ff" stroke-width="28"></path>
-                                    <path d="M600,-40 L690,530" fill="none" opacity="0.5" stroke="#d5e3ff" stroke-width="26"></path>
-                                    <path d="M-40,320 L840,240" fill="none" opacity="0.6" stroke="#dce9ff" stroke-width="20"></path>
-                                    <path d="M-50,450 L850,390" fill="none" opacity="0.6" stroke="#dce9ff" stroke-width="16"></path>
-                                    <!-- Río / Costa norte en diagonal -->
-                                    <path d="M480,-20 Q620,110 760,200 L850,-20 Z" fill="#cbdbf5" opacity="0.7"></path>
-                                    <!-- Trazado de Ruta Oficial -->
-                                    <path d="M130,410 C 240,380 340,320 420,240 S 520,130 670,85" fill="none" stroke="#0a2240" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path>
-                                    <path d="M130,410 C 240,380 340,320 420,240" fill="none" stroke="#006c49" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path>
-                                    <path d="M420,240 S 520,130 670,85" fill="none" stroke="#758aad" stroke-dasharray="8 6" stroke-linecap="round" stroke-width="5"></path>
-                                    <!-- Punto de Origen -->
-                                    <circle cx="130" cy="410" fill="#006c49" r="10"></circle>
-                                    <circle cx="130" cy="410" fill="#ffffff" r="4"></circle>
-                                    <text fill="#0a2240" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" text-anchor="middle" x="150" y="440">Origen: @TruncarTexto(_viaje.Origen, 26)</text>
-                                    <!-- Punto de Destino -->
-                                    <circle cx="670" cy="85" fill="#0a2240" r="10"></circle>
-                                    <circle cx="670" cy="85" fill="#ffffff" r="4"></circle>
-                                    <text fill="#0a2240" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" text-anchor="middle" x="640" y="65">Destino: @TruncarTexto(_viaje.Destino, 26)</text>
-                                    <!-- Vehículo Flete Actual en Ruta -->
-                                    <g transform="translate(420, 240)">
-                                        <circle cx="0" cy="0" fill="#6cf8bb" opacity="0.35" r="24">
-                                            <animate attributeName="r" dur="2s" repeatCount="indefinite" values="16;28;16"></animate>
-                                            <animate attributeName="opacity" dur="2s" repeatCount="indefinite" values="0.6;0.1;0.6"></animate>
-                                        </circle>
-                                        <circle cx="0" cy="0" fill="#0a2240" filter="url(#glow)" r="16"></circle>
-                                        <svg fill="#ffffff" height="20" viewBox="0 0 24 24" width="20" x="-10" y="-10">
-                                            <path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"></path>
-                                        </svg>
-                                    </g>
-                                </svg>
-
-                                <!-- Tooltip Flotante del Conductor sobre el Mapa -->
-                                <div class="sv-map-tooltip">
-                                    <div class="sv-map-tooltip__box">
-                                        <span class="sv-map-tooltip__dot"></span>
-                                        <span class="sv-map-tooltip__driver">@(TieneAsignacion ? NombreChoferDisplay : "Esperando asignación")</span>
-                                        <span class="sv-map-tooltip__status">• @EstadosViajeUI.EtiquetaSeguimiento(_viaje.Estado) hacia @TruncarTexto(_viaje.Destino, 20)</span>
-                                    </div>
-                                    <div class="sv-map-tooltip__arrow"></div>
-                                </div>
-                            </div>
+                            <!-- Lienzo Interactivo del Mapa en Vivo -->
+                            <MapaSeguimiento ViajeId="@_viaje.Id"
+                                             Origen="@_viaje.Origen"
+                                             Destino="@_viaje.Destino"
+                                             Estado="@_viaje.Estado"
+                                             NombreChofer="@(TieneAsignacion ? NombreChoferDisplay : null)"
+                                             PatenteVehiculo="@_viaje.Patente"
+                                             LatitudOrigen="@_viaje.LatitudOrigen"
+                                             LongitudOrigen="@_viaje.LongitudOrigen"
+                                             LatitudDestino="@_viaje.LatitudDestino"
+                                             LongitudDestino="@_viaje.LongitudDestino"
+                                             LatitudActualChofer="@_latitudActualChofer"
+                                             LongitudActualChofer="@_longitudActualChofer"
+                                             UltimaSenalGps="@_ultimaSenalGps"
+                                             ConexionTiempoRealActiva="@_tiempoRealActivo"
+                                             ProgresoRespaldo="@PorcentajeRecorridoPorEtapa"
+                                             OnRutaMetricasActualizadas="AlActualizarMetricasGps" />
                         </div>
 
                         <!-- Cronograma de Hitos del Viaje (Vertical Stepper) -->
@@ -680,6 +639,14 @@
     private CancellationTokenSource? _refrescoChat;
     private bool _cargado;
 
+    private double? _latitudActualChofer;
+    private double? _longitudActualChofer;
+    private DateTime? _ultimaSenalGps;
+    private MetricasRutaGps _metricasGps = new MetricasRutaGps();
+    private bool _tiempoRealActivo;
+    private bool _suscripcionesHubActivas;
+    private int _viajeSuscriptoId;
+
     private bool PuedeChatear => _viaje is not null && EstadosViajeUI.ChatHabilitado(_viaje.Estado);
 
     private bool TieneAsignacion
@@ -744,7 +711,9 @@
         }
     }
 
-    private int PorcentajeRecorrido
+    private int PorcentajeRecorrido => _metricasGps.ProgresoPorcentaje ?? PorcentajeRecorridoPorEtapa;
+
+    private int PorcentajeRecorridoPorEtapa
     {
         get
         {
@@ -854,10 +823,13 @@
         });
     }
 
-    private async Task CargarViajeAsync()
+    private async Task CargarViajeAsync(bool mostrarCargando = true)
     {
-        _cargando = true;
-        StateHasChanged();
+        if (mostrarCargando)
+        {
+            _cargando = true;
+            StateHasChanged();
+        }
 
         HttpResp<ViajeDetalladoDTO> respuesta = await Viajes.ObtenerViajeAsync(Sesion.Id, ViajeId);
 
@@ -885,6 +857,7 @@
         {
             _viaje = respuesta.Respuesta;
             _errorCarga = null;
+            SincronizarUbicacionInicialDesdeDetalle();
 
             if (EstadosViajeUI.EstaBuscando(_viaje!.Estado))
             {
@@ -897,6 +870,37 @@
         }
 
         _cargando = false;
+        StateHasChanged();
+    }
+
+    private void SincronizarUbicacionInicialDesdeDetalle()
+    {
+        if (_viaje is null)
+        {
+            return;
+        }
+
+        if (CalculadorRutaGps.EsCoordenadaValida(_viaje.LatitudActualChofer, _viaje.LongitudActualChofer))
+        {
+            bool tieneSenalMasReciente = _ultimaSenalGps.HasValue
+                && _viaje.UltimaActualizacionGps.HasValue
+                && _ultimaSenalGps.Value > _viaje.UltimaActualizacionGps.Value;
+
+            if (!tieneSenalMasReciente)
+            {
+                _latitudActualChofer = _viaje.LatitudActualChofer;
+                _longitudActualChofer = _viaje.LongitudActualChofer;
+                if (_viaje.UltimaActualizacionGps.HasValue)
+                {
+                    _ultimaSenalGps = _viaje.UltimaActualizacionGps;
+                }
+            }
+        }
+    }
+
+    private void AlActualizarMetricasGps(MetricasRutaGps metricas)
+    {
+        _metricasGps = metricas;
         StateHasChanged();
     }
 
@@ -1173,19 +1177,30 @@
 
     private async Task ConfigurarTiempoRealAsync()
     {
+        if (!_suscripcionesHubActivas)
+        {
+            Hub.NuevaOfertaRecibida += AlRecibirOferta;
+            Hub.EstadoViajeActualizado += AlCambiarEstado;
+            Hub.ViajeAsignado += AlAsignarViaje;
+            Hub.UbicacionChoferActualizada += AlActualizarUbicacion;
+            Hub.EstadoConexionCambiado += AlCambiarConexion;
+            _suscripcionesHubActivas = true;
+        }
+
         try
         {
             await Hub.IniciarConexionAsync();
             await Hub.UnirseAViaje(ViajeId);
-
-            Hub.NuevaOfertaRecibida += AlRecibirOferta;
-            Hub.EstadoViajeActualizado += AlCambiarEstado;
-            Hub.ViajeAsignado += AlAsignarViaje;
+            _viajeSuscriptoId = ViajeId;
+            _tiempoRealActivo = Hub.EstaConectado;
         }
         catch
         {
             // Sin tiempo real la pantalla sigue funcionando con la carga inicial.
+            _tiempoRealActivo = false;
         }
+
+        StateHasChanged();
     }
 
     private void AlRecibirOferta(NuevaOfertaDTO oferta)
@@ -1205,7 +1220,10 @@
             return;
         }
 
-        _ = CargarViajeAsync();
+        _ = InvokeAsync(async () =>
+        {
+            await CargarViajeAsync(mostrarCargando: false);
+        });
     }
 
     private void AlAsignarViaje(ViajeAsignadoDTO viaje)
@@ -1215,7 +1233,65 @@
             return;
         }
 
-        _ = CargarViajeAsync();
+        _ = InvokeAsync(async () =>
+        {
+            await CargarViajeAsync(mostrarCargando: false);
+        });
+    }
+
+    private void AlActualizarUbicacion(UbicacionChoferActualizadoDTO ubicacion)
+    {
+        if (ubicacion.IdViaje != ViajeId)
+        {
+            return;
+        }
+
+        if (!CalculadorRutaGps.EsCoordenadaValida(ubicacion.Latitud, ubicacion.Longitud))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            _latitudActualChofer = ubicacion.Latitud;
+            _longitudActualChofer = ubicacion.Longitud;
+            _ultimaSenalGps = ubicacion.FechaHora == default
+                ? DateTime.Now
+                : ubicacion.FechaHora;
+            _tiempoRealActivo = Hub.EstaConectado;
+
+            if (_viaje is not null)
+            {
+                _viaje.LatitudActualChofer = ubicacion.Latitud;
+                _viaje.LongitudActualChofer = ubicacion.Longitud;
+                _viaje.UltimaActualizacionGps = _ultimaSenalGps;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private void AlCambiarConexion(bool conectado)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            _tiempoRealActivo = conectado;
+
+            if (conectado && ViajeId > 0)
+            {
+                try
+                {
+                    await Hub.UnirseAViaje(ViajeId);
+                    _viajeSuscriptoId = ViajeId;
+                }
+                catch
+                {
+                    _tiempoRealActivo = false;
+                }
+            }
+
+            StateHasChanged();
+        });
     }
 
     private async Task RefrescarOfertasAsync()
@@ -1237,15 +1313,30 @@
         return texto.Length <= max ? texto : texto.Substring(0, max) + "…";
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Sesion.CambioSesion -= AlCambiarSesion;
         DetenerRefrescoChat();
 
-        Hub.NuevaOfertaRecibida -= AlRecibirOferta;
-        Hub.EstadoViajeActualizado -= AlCambiarEstado;
-        Hub.ViajeAsignado -= AlAsignarViaje;
+        if (_suscripcionesHubActivas)
+        {
+            Hub.NuevaOfertaRecibida -= AlRecibirOferta;
+            Hub.EstadoViajeActualizado -= AlCambiarEstado;
+            Hub.ViajeAsignado -= AlAsignarViaje;
+            Hub.UbicacionChoferActualizada -= AlActualizarUbicacion;
+            Hub.EstadoConexionCambiado -= AlCambiarConexion;
+            _suscripcionesHubActivas = false;
+        }
 
-        _ = Hub.SalirDeViaje(ViajeId);
+        if (_viajeSuscriptoId > 0 && Hub.EstaConectado)
+        {
+            try
+            {
+                await Hub.SalirDeViaje(_viajeSuscriptoId);
+            }
+            catch
+            {
+            }
+        }
     }
 }

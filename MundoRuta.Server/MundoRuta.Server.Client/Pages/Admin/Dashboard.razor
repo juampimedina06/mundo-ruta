@@ -4,163 +4,189 @@
 <PageTitle>Panel de Control Operativo | Mundo Ruta</PageTitle>
 
 <RoleGuard Permitidos="@Roles.Admin">
-    <div class="mr-page">
-        <div class="mr-container">
-            <!-- Context Header & Live Status Bar -->
-            <div class="mr-context-header">
-                <nav class="mr-breadcrumb" aria-label="Ruta de navegación">
-                    <a href="/admin/dashboard">Inicio</a>
-                    <span class="mr-breadcrumb__sep">/</span>
-                    <span class="mr-breadcrumb__current">Centro de Control</span>
-                </nav>
+    <div class="adm-surface">
+        <div class="adm-container">
+            <!-- 1. Banner Ejecutivo Superior -->
+            <header class="adm-hero">
+                <div class="adm-hero__inner">
+                    <nav class="adm-breadcrumb" aria-label="Ruta de navegación">
+                        <a href="/admin/dashboard">Inicio</a>
+                        <span>/</span>
+                        <span class="adm-breadcrumb__current">Centro de Control</span>
+                    </nav>
 
-                <div class="mr-header-main">
-                    <div>
-                        <div class="mr-header-title-wrap">
-                            <h1 class="mr-header-title">Panel de Control Operativo</h1>
-                            <span class="mr-header-tag">
-                                <span class="mr-header-tag__dot"></span>
-                                Logística &amp; Pasajeros
-                            </span>
+                    <div class="adm-hero__row">
+                        <div>
+                            <div class="adm-hero__title-group">
+                                <h1 class="adm-hero__title">Panel de Control Operativo</h1>
+                                <span class="adm-live-chip">
+                                    <span class="adm-live-chip__dot"></span>
+                                    <span>Logística &amp; Pasajeros</span>
+                                </span>
+                            </div>
+                            <p class="adm-hero__desc">
+                                Monitoreo de red, trazabilidad de flotas y validación de prestadores en tiempo real.
+                            </p>
                         </div>
-                        <p class="mr-header-desc">
-                            Monitoreo de red, trazabilidad de flotas y validación de prestadores en tiempo real.
-                        </p>
+
+                        <div class="adm-hero__actions">
+                            @if (_dashboard is not null)
+                            {
+                                <div class="adm-date-pill">
+                                    <span class="material-symbols-outlined" style="font-size: 16px;">calendar_today</span>
+                                    <span>Corte: <strong>@FormatoPanel.Fecha(_dashboard.FechaCorte)</strong></span>
+                                </div>
+                            }
+                            <button type="button"
+                                    class="adm-btn-refresh"
+                                    disabled="@(_cargandoDashboard || _cargandoSolicitudes)"
+                                    @onclick="RecargarTodoAsync">
+                                <span class="material-symbols-outlined" style="font-size: 16px;">refresh</span>
+                                <span>@(_cargandoDashboard || _cargandoSolicitudes ? "Actualizando..." : "Actualizar")</span>
+                            </button>
+                        </div>
                     </div>
-
-                    @if (_dashboard is not null)
-                    {
-                        <div class="d-flex align-items-center gap-2 text-muted small bg-white px-3 py-2 rounded-lg border shadow-sm">
-                            <span class="material-symbols-outlined text-[18px]">calendar_today</span>
-                            <span>Corte: <strong>@FormatoPanel.Fecha(_dashboard.FechaCorte)</strong></span>
-                        </div>
-                    }
                 </div>
-            </div>
+            </header>
 
+            <!-- 2. Grilla de 4 KPIs -->
             @if (_cargandoDashboard)
             {
-                <div class="mr-loading">
-                    <span class="spinner-border text-primary me-2" role="status"></span>
-                    Cargando indicadores operativos...
+                <div class="adm-workspace">
+                    <div class="adm-loading">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                        <span>Cargando indicadores operativos...</span>
+                    </div>
                 </div>
             }
             else if (_errorDashboard is not null)
             {
-                <div class="mr-alert mr-alert--error mb-4">@_errorDashboard</div>
+                <div class="adm-alert adm-alert--error" style="margin: 0;">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                    <span>@_errorDashboard</span>
+                </div>
             }
             else if (_dashboard is not null)
             {
-                <!-- 4 Key SaaS Operational Metric Cards -->
-                <div class="d-flex flex-wrap gap-3 mb-4">
-                    <!-- Metric 1: Usuarios Registrados -->
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                <div class="adm-kpi-grid">
+                    <!-- KPI 1: Usuarios Registrados -->
+                    <article class="adm-kpi adm-kpi--navy">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Total Usuarios Registrados</span>
-                                <div class="mr-kpi__value">@_dashboard.TotalUsuarios</div>
+                                <span class="adm-kpi__label">Total Usuarios Registrados</span>
+                                <div class="adm-kpi__value">@_dashboard.TotalUsuarios</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--navy">
-                                <span class="material-symbols-outlined text-[24px]">groups</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--navy">
+                                <span class="material-symbols-outlined">groups</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--success">
-                                Pasajeros: @_dashboard.TotalPasajeros
-                            </span>
-                            <span>Choferes: @_dashboard.TotalChoferes</span>
+                        <div class="adm-kpi__footer">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="adm-mini-pill adm-mini-pill--emerald">Pasajeros: @_dashboard.TotalPasajeros</span>
+                                <span class="adm-mini-pill adm-mini-pill--slate">Choferes: @_dashboard.TotalChoferes</span>
+                            </div>
+                            <a href="/admin/usuarios" class="adm-kpi__link">
+                                <span>Ver</span>
+                                <span class="material-symbols-outlined" style="font-size: 14px;">arrow_forward</span>
+                            </a>
                         </div>
-                    </div>
+                    </article>
 
-                    <!-- Metric 2: Prestadores Aprobados & Flota -->
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                    <!-- KPI 2: Prestadores / Empresas -->
+                    <article class="adm-kpi adm-kpi--amber">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Prestadores / Empresas</span>
-                                <div class="mr-kpi__value">@_dashboard.TotalPrestadores</div>
+                                <span class="adm-kpi__label">Prestadores / Empresas</span>
+                                <div class="adm-kpi__value">@_dashboard.TotalPrestadores</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--amber">
-                                <span class="material-symbols-outlined text-[24px]">local_shipping</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--amber">
+                                <span class="material-symbols-outlined">local_shipping</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
+                        <div class="adm-kpi__footer">
                             @if (_dashboard.PrestadoresPendientes > 0)
                             {
-                                <a class="mr-kpi__pill mr-kpi__pill--warning text-decoration-none fw-bold" href="#solicitudes-prestadores">
-                                    <span class="material-symbols-outlined text-[14px]">priority_high</span>
-                                    @_dashboard.PrestadoresPendientes pendientes
-                                </a>
+                                <span class="adm-mini-pill adm-mini-pill--amber">
+                                    <span class="material-symbols-outlined" style="font-size: 13px;">priority_high</span>
+                                    <span>@_dashboard.PrestadoresPendientes @(_dashboard.PrestadoresPendientes == 1 ? "pendiente" : "pendientes")</span>
+                                </span>
                             }
                             else
                             {
-                                <span class="mr-kpi__pill mr-kpi__pill--success">
-                                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                                    Al día
+                                <span class="adm-mini-pill adm-mini-pill--emerald">
+                                    <span class="material-symbols-outlined" style="font-size: 13px;">check_circle</span>
+                                    <span>Al día</span>
                                 </span>
                             }
-                            <span>Ver solicitudes</span>
+                            <a href="#solicitudes-prestadores" class="adm-kpi__link" @onclick="() => FiltrarPorEstado(EstadosPrestador.Pendiente)">
+                                <span>Revisar</span>
+                                <span class="material-symbols-outlined" style="font-size: 14px;">arrow_forward</span>
+                            </a>
                         </div>
-                    </div>
+                    </article>
 
-                    <!-- Metric 3: Viajes Concretados -->
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                    <!-- KPI 3: Viajes Concretados -->
+                    <article class="adm-kpi adm-kpi--indigo">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Viajes Concretados</span>
-                                <div class="mr-kpi__value">@_dashboard.TotalViajes</div>
+                                <span class="adm-kpi__label">Viajes Concretados</span>
+                                <div class="adm-kpi__value">@_dashboard.TotalViajes</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--blue">
-                                <span class="material-symbols-outlined text-[24px]">route</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--indigo">
+                                <span class="material-symbols-outlined">route</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="mr-kpi__pill mr-kpi__pill--success">
-                                <span class="material-symbols-outlined text-[14px]">local_shipping</span>
-                                @_dashboard.ViajesActivos en curso
+                        <div class="adm-kpi__footer">
+                            <span class="adm-mini-pill adm-mini-pill--emerald">
+                                <span class="material-symbols-outlined" style="font-size: 13px;">local_shipping</span>
+                                <span>@_dashboard.ViajesActivos en curso</span>
                             </span>
                             <span>Trazabilidad activa</span>
                         </div>
-                    </div>
+                    </article>
 
-                    <!-- Metric 4: Facturación & Comisiones -->
-                    <div class="mr-kpi flex-fill" style="min-width: 250px;">
-                        <div class="mr-kpi__top">
+                    <!-- KPI 4: Volumen Transaccionado -->
+                    <article class="adm-kpi adm-kpi--emerald">
+                        <div class="adm-kpi__top">
                             <div>
-                                <span class="mr-kpi__label">Volumen Transaccionado</span>
-                                <div class="mr-kpi__value">@FormatoPanel.Moneda(_dashboard.VolumenTransaccionado)</div>
+                                <span class="adm-kpi__label">Volumen Transaccionado</span>
+                                <div class="adm-kpi__value">@FormatoPanel.Moneda(_dashboard.VolumenTransaccionado)</div>
                             </div>
-                            <div class="mr-kpi__icon mr-kpi__icon--green">
-                                <span class="material-symbols-outlined text-[24px]">payments</span>
+                            <div class="adm-kpi__icon adm-kpi__icon--emerald">
+                                <span class="material-symbols-outlined">payments</span>
                             </div>
                         </div>
-                        <div class="mr-kpi__footer">
-                            <span class="fw-semibold text-dark">
-                                Comisiones: @FormatoPanel.Moneda(_dashboard.Comisiones)
-                            </span>
-                            <a href="/admin/comisiones" class="text-primary fw-semibold">Auditar</a>
+                        <div class="adm-kpi__footer">
+                            <span>Comisiones: <strong class="text-dark">@FormatoPanel.Moneda(_dashboard.Comisiones)</strong></span>
+                            <a href="/admin/comisiones" class="adm-kpi__link">
+                                <span>Auditar</span>
+                                <span class="material-symbols-outlined" style="font-size: 14px;">arrow_forward</span>
+                            </a>
                         </div>
-                    </div>
+                    </article>
                 </div>
             }
 
-            <!-- Operational Flow & Management Table Section -->
-            <section id="solicitudes-prestadores" class="mt-4">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg bg-white border shadow-sm p-2 d-flex align-items-center justify-content-center text-primary">
-                            <span class="material-symbols-outlined text-[22px]">how_to_reg</span>
+            <!-- 3. Workspace Unificado: Prestadores & Verificaciones -->
+            <section id="solicitudes-prestadores" class="adm-workspace">
+                <div class="adm-workspace__header">
+                    <div class="adm-workspace__heading">
+                        <div class="adm-workspace__icon">
+                            <span class="material-symbols-outlined" style="font-size: 22px;">how_to_reg</span>
                         </div>
                         <div>
-                            <div class="d-flex align-items-center gap-2">
-                                <h2 class="h5 fw-bold text-dark mb-0">Prestadores &amp; Verificaciones</h2>
+                            <div class="adm-workspace__title-row">
+                                <h2 class="adm-workspace__title">Prestadores &amp; Verificaciones</h2>
                                 @if (ContarPendientes() > 0)
                                 {
-                                    <span class="badge bg-warning text-dark font-monospace">
-                                        @ContarPendientes() pendientes de homologación
+                                    int pendientes = ContarPendientes();
+                                    <span class="adm-pending-chip">
+                                        <span class="adm-pending-chip__dot"></span>
+                                        <span>@pendientes @(pendientes == 1 ? "pendiente" : "pendientes") de homologación</span>
                                     </span>
                                 }
                             </div>
-                            <p class="text-muted small mb-0">
+                            <p class="adm-workspace__subtitle">
                                 Verificación vehicular, datos impositivos y habilitación legal para operar en la plataforma.
                             </p>
                         </div>
@@ -169,190 +195,220 @@
 
                 @if (_mensajeExito is not null)
                 {
-                    <div class="mr-alert mr-alert--exito mb-3">@_mensajeExito</div>
+                    <div class="adm-alert adm-alert--success">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">check_circle</span>
+                        <span>@_mensajeExito</span>
+                    </div>
                 }
 
                 @if (_errorAccion is not null)
                 {
-                    <div class="mr-alert mr-alert--error mb-3">@_errorAccion</div>
+                    <div class="adm-alert adm-alert--error">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                        <span>@_errorAccion</span>
+                    </div>
                 }
 
                 @if (_cargandoSolicitudes)
                 {
-                    <div class="mr-loading">
-                        <span class="spinner-border text-primary me-2" role="status"></span>
-                        Cargando solicitudes de prestadores...
+                    <div class="adm-loading">
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                        <span>Cargando solicitudes de prestadores...</span>
                     </div>
                 }
                 else if (_errorSolicitudes is not null)
                 {
-                    <div class="mr-alert mr-alert--error mb-3">@_errorSolicitudes</div>
+                    <div class="adm-alert adm-alert--error mb-3">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">error</span>
+                        <span>@_errorSolicitudes</span>
+                    </div>
                 }
                 else if (_solicitudes.Count == 0)
                 {
-                    <EmptyState Titulo="No hay empresas registradas"
-                                Descripcion="Cuando una empresa de transporte se registre va a aparecer acá para homologarla o rechazarla." />
+                    <div class="p-4">
+                        <EmptyState Titulo="No hay empresas registradas"
+                                    Descripcion="Cuando una empresa de transporte se registre va a aparecer acá para homologarla o rechazarla." />
+                    </div>
                 }
                 else
                 {
-                    <!-- Filter Toolbar Card -->
-                    <div class="mr-filter-card">
-                        <div class="mr-tab-header">
-                            <div class="mr-tab-group">
-                                <button type="button"
-                                        class="mr-tab-btn @(_filtroEstado is null ? "mr-tab-btn--active" : string.Empty)"
-                                        @onclick="LimpiarFiltroEstado">
-                                    <span>Todas</span>
-                                    <span class="mr-tab-count">@_solicitudes.Count</span>
-                                </button>
-                                <button type="button"
-                                        class="mr-tab-btn @(_filtroEstado == EstadosPrestador.Pendiente ? "mr-tab-btn--active" : string.Empty)"
-                                        @onclick="() => FiltrarPorEstado(EstadosPrestador.Pendiente)">
-                                    <span>Pendientes</span>
-                                    <span class="mr-tab-count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Pendiente)</span>
-                                </button>
-                                <button type="button"
-                                        class="mr-tab-btn @(_filtroEstado == EstadosPrestador.Aprobado ? "mr-tab-btn--active" : string.Empty)"
-                                        @onclick="() => FiltrarPorEstado(EstadosPrestador.Aprobado)">
-                                    <span>Aprobados</span>
-                                    <span class="mr-tab-count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Aprobado)</span>
-                                </button>
-                                <button type="button"
-                                        class="mr-tab-btn @(_filtroEstado == EstadosPrestador.Rechazado ? "mr-tab-btn--active" : string.Empty)"
-                                        @onclick="() => FiltrarPorEstado(EstadosPrestador.Rechazado)">
-                                    <span>Rechazados</span>
-                                    <span class="mr-tab-count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Rechazado)</span>
-                                </button>
-                                <button type="button"
-                                        class="mr-tab-btn @(_filtroEstado == EstadosPrestador.Suspendido ? "mr-tab-btn--active" : string.Empty)"
-                                        @onclick="() => FiltrarPorEstado(EstadosPrestador.Suspendido)">
-                                    <span>Suspendidos</span>
-                                    <span class="mr-tab-count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Suspendido)</span>
-                                </button>
-                            </div>
+                    <!-- Toolbar unificada: Filtros + Buscador -->
+                    <div class="adm-toolbar">
+                        <div class="adm-tabs" role="tablist" aria-label="Filtrar prestadores por estado">
+                            <button type="button"
+                                    class="adm-tab @(_filtroEstado is null ? "adm-tab--active" : string.Empty)"
+                                    @onclick="LimpiarFiltroEstado">
+                                <span>Todas</span>
+                                <span class="adm-tab__count">@_solicitudes.Count</span>
+                            </button>
+                            <button type="button"
+                                    class="adm-tab @(_filtroEstado == EstadosPrestador.Pendiente ? "adm-tab--active" : string.Empty)"
+                                    @onclick="() => FiltrarPorEstado(EstadosPrestador.Pendiente)">
+                                <span>Pendientes</span>
+                                <span class="adm-tab__count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Pendiente)</span>
+                            </button>
+                            <button type="button"
+                                    class="adm-tab @(_filtroEstado == EstadosPrestador.Aprobado ? "adm-tab--active" : string.Empty)"
+                                    @onclick="() => FiltrarPorEstado(EstadosPrestador.Aprobado)">
+                                <span>Aprobados</span>
+                                <span class="adm-tab__count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Aprobado)</span>
+                            </button>
+                            <button type="button"
+                                    class="adm-tab @(_filtroEstado == EstadosPrestador.Rechazado ? "adm-tab--active" : string.Empty)"
+                                    @onclick="() => FiltrarPorEstado(EstadosPrestador.Rechazado)">
+                                <span>Rechazados</span>
+                                <span class="adm-tab__count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Rechazado)</span>
+                            </button>
+                            <button type="button"
+                                    class="adm-tab @(_filtroEstado == EstadosPrestador.Suspendido ? "adm-tab--active" : string.Empty)"
+                                    @onclick="() => FiltrarPorEstado(EstadosPrestador.Suspendido)">
+                                <span>Suspendidos</span>
+                                <span class="adm-tab__count">@_solicitudes.Count(s => s.Estado == EstadosPrestador.Suspendido)</span>
+                            </button>
                         </div>
 
-                        <div class="mr-filter-body">
-                            <div class="mr-search-input-wrap">
-                                <span class="material-symbols-outlined mr-search-icon">search</span>
-                                <input type="search"
-                                       class="mr-search-input"
-                                       placeholder="Buscar por razón social, nombre, CUIT, email o teléfono..."
-                                       @bind="_busqueda"
-                                       @bind:event="oninput" />
-                            </div>
+                        <div class="adm-search-box">
+                            <span class="material-symbols-outlined adm-search-box__icon">search</span>
+                            <input type="search"
+                                   class="adm-search-box__input"
+                                   placeholder="Buscar razón social, CUIT, email..."
+                                   @bind="_busqueda"
+                                   @bind:event="oninput" />
                         </div>
                     </div>
 
                     @if (SolicitudesFiltradas.Count == 0)
                     {
-                        <EmptyState Titulo="Sin coincidencias"
-                                    Descripcion="Ninguna empresa coincide con la búsqueda o el filtro elegido.">
-                            <button type="button" class="btn btn-outline-primary mt-2" @onclick="LimpiarFiltros">Restablecer filtros</button>
-                        </EmptyState>
+                        <div class="p-4">
+                            <EmptyState Titulo="Sin coincidencias"
+                                        Descripcion="Ninguna empresa coincide con la búsqueda o el filtro elegido.">
+                                <button type="button" class="btn btn-outline-primary btn-sm mt-2" @onclick="LimpiarFiltros">Restablecer filtros</button>
+                            </EmptyState>
+                        </div>
                     }
                     else
                     {
-                        <!-- Logistics Data Table -->
-                        <div class="mr-tabla-card">
-                            <div class="mr-tabla-contenedor">
-                                <table class="mr-tabla">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Razón Social / Titular</th>
-                                            <th scope="col">Identificación Fiscal</th>
-                                            <th scope="col">Contacto</th>
-                                            <th scope="col">Fecha Solicitud</th>
-                                            <th scope="col">Estado</th>
-                                            <th scope="col" class="text-end">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (PrestadorSolicitudDTO prestador in SolicitudesFiltradas)
-                                        {
-                                            <tr @key="prestador.Id">
-                                                <td>
-                                                    <div class="d-flex align-items-center gap-3">
-                                                        <div class="mr-avatar mr-avatar--amber">
-                                                            @ObtenerIniciales(prestador.RazonSocial, prestador.NombreCompleto)
-                                                        </div>
-                                                        <div>
-                                                            <div class="mr-cell-title">@NombreVisible(prestador)</div>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Razón Social / Titular</th>
+                                        <th scope="col">CUIT &amp; Alta</th>
+                                        <th scope="col">Contacto</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col" class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (PrestadorSolicitudDTO prestador in SolicitudesFiltradas)
+                                    {
+                                        <tr @key="prestador.Id">
+                                            <td>
+                                                <div class="adm-company">
+                                                    <div class="adm-avatar @ClaseAvatarEstado(prestador.Estado)">
+                                                        @ObtenerIniciales(prestador.RazonSocial, prestador.NombreCompleto)
+                                                    </div>
+                                                    <div>
+                                                        <div class="adm-company__name">@NombreVisible(prestador)</div>
+                                                        <div class="adm-company__meta">
                                                             @if (TieneNombreSecundario(prestador))
                                                             {
-                                                                <div class="mr-cell-sub">@prestador.NombreCompleto</div>
+                                                                <span>@prestador.NombreCompleto</span>
                                                             }
+                                                            <span class="adm-id-tag">#PST-@prestador.Id</span>
                                                         </div>
                                                     </div>
-                                                </td>
-                                                <td>
-                                                    <div class="fw-semibold text-dark">CUIT: @ValorODefecto(prestador.Cuit)</div>
-                                                    <div class="mr-cell-sub">#PST-@prestador.Id</div>
-                                                </td>
-                                                <td>
-                                                    <div class="mr-cell-mono">@ValorODefecto(prestador.Email)</div>
-                                                    <div class="mr-cell-sub">@ValorODefecto(prestador.Telefono)</div>
-                                                </td>
-                                                <td>
-                                                    <span class="mr-cell-mono">@FormatoPanel.Fecha(prestador.FechaRegistro)</span>
-                                                </td>
-                                                <td>
-                                                    <EstadoBadge Estado="@prestador.Estado" />
-                                                </td>
-                                                <td class="text-end">
-                                                    @if (_accionId == prestador.Id)
-                                                    {
-                                                        <div class="d-inline-flex align-items-center gap-2">
-                                                            <span class="text-muted small">¿Confirmás?</span>
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-primary"
-                                                                    disabled="@_procesando"
-                                                                    @onclick="ConfirmarAccionAsync">
-                                                                Sí, @EtiquetaAccion(_accionEstado)
-                                                            </button>
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-outline-secondary"
-                                                                    disabled="@_procesando"
-                                                                    @onclick="CancelarAccion">
-                                                                Cancelar
-                                                            </button>
-                                                        </div>
-                                                    }
-                                                    else
-                                                    {
-                                                        <div class="d-inline-flex align-items-center gap-1 justify-content-end">
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-outline-success"
-                                                                    disabled="@(prestador.Estado == EstadosPrestador.Aprobado || _procesando)"
-                                                                    @onclick="() => PedirAccion(prestador, EstadosPrestador.Aprobado)">
-                                                                Aprobar
-                                                            </button>
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-outline-danger"
-                                                                    disabled="@(prestador.Estado == EstadosPrestador.Rechazado || _procesando)"
-                                                                    @onclick="() => PedirAccion(prestador, EstadosPrestador.Rechazado)">
-                                                                Rechazar
-                                                            </button>
-                                                            <button type="button"
-                                                                    class="btn btn-sm btn-outline-secondary"
-                                                                    disabled="@(prestador.Estado == EstadosPrestador.Suspendido || _procesando)"
-                                                                    @onclick="() => PedirAccion(prestador, EstadosPrestador.Suspendido)">
-                                                                Suspender
-                                                            </button>
-                                                        </div>
-                                                    }
-                                                </td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="adm-cuit-box">
+                                                    <span class="adm-cuit">@ValorODefecto(prestador.Cuit)</span>
+                                                    <span class="adm-date-sub">
+                                                        <span class="material-symbols-outlined" style="font-size: 13px;">calendar_today</span>
+                                                        <span>@FormatoPanel.Fecha(prestador.FechaRegistro)</span>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="adm-contact">
+                                                    <span class="adm-contact__row">
+                                                        <span class="material-symbols-outlined adm-contact__icon">mail</span>
+                                                        <span>@ValorODefecto(prestador.Email)</span>
+                                                    </span>
+                                                    <span class="adm-contact__row adm-contact__row--muted">
+                                                        <span class="material-symbols-outlined adm-contact__icon">call</span>
+                                                        <span>@ValorODefecto(prestador.Telefono)</span>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="adm-status @ClaseBadgeEstado(prestador.Estado)">
+                                                    <span class="adm-status__dot"></span>
+                                                    <span>@FormatearEstado(prestador.Estado)</span>
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                @if (_accionId == prestador.Id)
+                                                {
+                                                    <div class="adm-confirm-bar">
+                                                        <span class="adm-confirm-bar__text">¿Confirmás?</span>
+                                                        <button type="button"
+                                                                class="adm-confirm-btn"
+                                                                disabled="@_procesando"
+                                                                @onclick="ConfirmarAccionAsync">
+                                                            Sí, @EtiquetaAccion(_accionEstado)
+                                                        </button>
+                                                        <button type="button"
+                                                                class="adm-cancel-btn"
+                                                                disabled="@_procesando"
+                                                                @onclick="CancelarAccion">
+                                                            Cancelar
+                                                        </button>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="adm-actions">
+                                                        <button type="button"
+                                                                class="adm-act-btn adm-act-btn--approve"
+                                                                disabled="@(prestador.Estado == EstadosPrestador.Aprobado || _procesando)"
+                                                                @onclick="() => PedirAccion(prestador, EstadosPrestador.Aprobado)">
+                                                            <span class="material-symbols-outlined">check_circle</span>
+                                                            <span>Aprobar</span>
+                                                        </button>
+                                                        <button type="button"
+                                                                class="adm-act-btn adm-act-btn--reject"
+                                                                disabled="@(prestador.Estado == EstadosPrestador.Rechazado || _procesando)"
+                                                                @onclick="() => PedirAccion(prestador, EstadosPrestador.Rechazado)">
+                                                            <span class="material-symbols-outlined">cancel</span>
+                                                            <span>Rechazar</span>
+                                                        </button>
+                                                        <button type="button"
+                                                                class="adm-act-btn adm-act-btn--suspend"
+                                                                disabled="@(prestador.Estado == EstadosPrestador.Suspendido || _procesando)"
+                                                                @onclick="() => PedirAccion(prestador, EstadosPrestador.Suspendido)">
+                                                            <span class="material-symbols-outlined">pause_circle</span>
+                                                            <span>Suspender</span>
+                                                        </button>
+                                                    </div>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
 
-                            <div class="p-3 bg-light border-top d-flex align-items-center justify-content-between text-muted small">
-                                <span>
-                                    Mostrando <strong class="text-dark">@SolicitudesFiltradas.Count</strong> de <strong class="text-dark">@_solicitudes.Count</strong> prestadores
-                                </span>
-                            </div>
+                        <div class="adm-table-footer">
+                            <span>
+                                Mostrando <strong class="text-dark">@SolicitudesFiltradas.Count</strong> de <strong class="text-dark">@_solicitudes.Count</strong> prestadores
+                            </span>
+                            @if (_filtroEstado is not null || !string.IsNullOrWhiteSpace(_busqueda))
+                            {
+                                <button type="button" class="adm-clear-link" @onclick="LimpiarFiltros">
+                                    Limpiar filtros activos
+                                </button>
+                            }
                         </div>
                     }
                 }
@@ -381,6 +437,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await RecargarTodoAsync();
+    }
+
+    private async Task RecargarTodoAsync()
+    {
+        _mensajeExito = null;
+        _errorAccion = null;
         await Task.WhenAll(CargarDashboardAsync(), CargarSolicitudesAsync());
     }
 
@@ -547,6 +610,57 @@
         if (estado == EstadosPrestador.Rechazado) return "rechazar";
         if (estado == EstadosPrestador.Suspendido) return "suspender";
         return "actualizar";
+    }
+
+    private static string FormatearEstado(string? estado)
+    {
+        if (string.IsNullOrWhiteSpace(estado))
+        {
+            return "Sin estado";
+        }
+
+        string limpio = estado.Trim().Replace('_', ' ').ToLowerInvariant();
+        return char.ToUpperInvariant(limpio[0]) + limpio.Substring(1);
+    }
+
+    private static string ClaseBadgeEstado(string? estado)
+    {
+        if (string.Equals(estado, EstadosPrestador.Aprobado, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-status--aprobado";
+        }
+
+        if (string.Equals(estado, EstadosPrestador.Rechazado, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-status--rechazado";
+        }
+
+        if (string.Equals(estado, EstadosPrestador.Suspendido, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-status--suspendido";
+        }
+
+        return "adm-status--pendiente";
+    }
+
+    private static string ClaseAvatarEstado(string? estado)
+    {
+        if (string.Equals(estado, EstadosPrestador.Aprobado, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-avatar--aprobado";
+        }
+
+        if (string.Equals(estado, EstadosPrestador.Rechazado, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-avatar--rechazado";
+        }
+
+        if (string.Equals(estado, EstadosPrestador.Suspendido, StringComparison.OrdinalIgnoreCase))
+        {
+            return "adm-avatar--suspendido";
+        }
+
+        return "adm-avatar--pendiente";
     }
 
     private static string ObtenerIniciales(string? razonSocial, string? nombre)
