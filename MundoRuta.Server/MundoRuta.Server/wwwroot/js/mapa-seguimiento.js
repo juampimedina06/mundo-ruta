@@ -8,8 +8,38 @@
     const geocodeCache = new Map();
     const watchersGps = new Map();
 
-    // Coordenadas reales conocidas para rutas frecuentes de CABA / GBA (respaldo instantáneo antes de Nominatim).
+    // Coordenadas reales conocidas para rutas frecuentes de Córdoba Capital y CABA / GBA (respaldo instantáneo antes de Nominatim).
     const UBICACIONES_CONOCIDAS = [
+        // Córdoba Capital
+        { clave: "colón 1450", coords: [-31.40940, -64.20160] },
+        { clave: "colon 1450", coords: [-31.40940, -64.20160] },
+        { clave: "rafael núñez 4200", coords: [-31.36720, -64.23610] },
+        { clave: "rafael nunez 4200", coords: [-31.36720, -64.23610] },
+        { clave: "chacabuco 850", coords: [-31.42580, -64.18460] },
+        { clave: "recta martinolli 6100", coords: [-31.35140, -64.25430] },
+        { clave: "juan b. justo 3800", coords: [-31.38370, -64.17950] },
+        { clave: "fuerza aérea argentina 2900", coords: [-31.43090, -64.22910] },
+        { clave: "fuerza aerea argentina 2900", coords: [-31.43090, -64.22910] },
+        { clave: "24 de septiembre 1250", coords: [-31.41260, -64.16740] },
+        { clave: "richieri 2650", coords: [-31.44520, -64.17830] },
+        { clave: "sabattini 3100", coords: [-31.43750, -64.15180] },
+        { clave: "la voz del interior 6800", coords: [-31.34490, -64.21080] },
+        { clave: "san juan 620", coords: [-31.42160, -64.19240] },
+        { clave: "duarte quirós 3400", coords: [-31.41490, -64.22860] },
+        { clave: "duarte quiros 3400", coords: [-31.41490, -64.22860] },
+        { clave: "emilio caraffa 2450", coords: [-31.39240, -64.21230] },
+        { clave: "vélez sarsfield 4100", coords: [-31.45610, -64.20070] },
+        { clave: "velez sarsfield 4100", coords: [-31.45610, -64.20070] },
+        { clave: "pueyrredón 480", coords: [-31.42810, -64.19450] },
+        { clave: "pueyrredon 480", coords: [-31.42810, -64.19450] },
+        { clave: "monseñor pablo cabrera 3900", coords: [-31.37420, -64.20540] },
+        { clave: "monsenor pablo cabrera 3900", coords: [-31.37420, -64.20540] },
+        { clave: "alem 1750", coords: [-31.39110, -64.16860] },
+        { clave: "cruz roja argentina 1100", coords: [-31.43840, -64.19120] },
+        { clave: "valparaíso 3600", coords: [-31.45470, -64.18190] },
+        { clave: "valparaiso 3600", coords: [-31.45470, -64.18190] },
+        { clave: "gauss 5500", coords: [-31.35630, -64.24980] },
+        // CABA / GBA
         { clave: "corrientes 1250", coords: [-34.60372, -58.38451] },
         { clave: "parque industrial pilar", coords: [-34.41580, -58.96930] },
         { clave: "santa fe 3200", coords: [-34.58875, -58.41063] },
@@ -276,6 +306,7 @@
             }).addTo(instancia.map);
             instancia.camionMarker.bindTooltip(tooltip, { direction: "top", offset: [0, -22] });
             actualizarLineasRuta(instancia);
+            ajustarVista(instancia, true);
             return;
         }
 

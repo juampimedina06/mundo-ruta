@@ -568,7 +568,8 @@
     private bool DebeTransmitirGps =>
         EstadoNormalizado == "asignado"
         || EstadoNormalizado == "carga-subida"
-        || EstadoNormalizado == "en-transito";
+        || EstadoNormalizado == "en-transito"
+        || EstadoNormalizado == "llegada-destino";
 
     private bool ViajeTerminadoOCancelado =>
         EstadoNormalizado == "finalizado"
@@ -1074,6 +1075,30 @@
             else
             {
                 await CargarDatosAsync(mostrarCargando: false);
+
+                if (_viaje is not null && DebeTransmitirGps && CalculadorRutaGps.EsCoordenadaValida(_latActual, _lonActual))
+                {
+                    try
+                    {
+                        UbicacionGpsDTO ubicacionInmediata = new UbicacionGpsDTO
+                        {
+                            IdViaje = _viaje.Id,
+                            IdChofer = _viaje.IdChofer,
+                            Latitud = _latActual!.Value,
+                            Longitud = _lonActual!.Value,
+                            Rumbo = _rumboActual,
+                            VelocidadKmh = _velocidadActual,
+                            PrecisionMetros = _precisionGpsMetros,
+                            EsSimulada = _simulandoRuta,
+                            FechaHora = DateTime.Now
+                        };
+
+                        await ViajeHubService.ReportarUbicacionAsync(ubicacionInmediata);
+                    }
+                    catch
+                    {
+                    }
+                }
             }
         }
         catch (Exception ex)

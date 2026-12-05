@@ -125,91 +125,128 @@
                 return false;
             }
 
-            sesion.watchId = navigator.geolocation.watchPosition(
-                function (pos) {
-                    if (!sesiones.has(clave)) {
-                        return;
-                    }
+            function procesarPosicion(pos) {
+                if (!sesiones.has(clave)) {
+                    return;
+                }
 
-                    const coords = pos.coords;
-                    if (!esCoordenadaValida(coords.latitude, coords.longitude)) {
-                        return;
-                    }
+                const coords = pos.coords;
+                if (!esCoordenadaValida(coords.latitude, coords.longitude)) {
+                    return;
+                }
 
-                    let rumbo = esNumeroFinito(coords.heading) && coords.heading >= 0
-                        ? Math.round(coords.heading * 10) / 10
-                        : null;
+                let rumbo = esNumeroFinito(coords.heading) && coords.heading >= 0
+                    ? Math.round(coords.heading * 10) / 10
+                    : null;
 
-                    const velocidad = esNumeroFinito(coords.speed) && coords.speed >= 0
-                        ? Math.round(coords.speed * 3.6 * 10) / 10
-                        : null;
+                const velocidad = esNumeroFinito(coords.speed) && coords.speed >= 0
+                    ? Math.round(coords.speed * 3.6 * 10) / 10
+                    : null;
 
-                    const precision = esNumeroFinito(coords.accuracy) && coords.accuracy >= 0
-                        ? Math.round(coords.accuracy)
-                        : null;
+                const precision = esNumeroFinito(coords.accuracy) && coords.accuracy >= 0
+                    ? Math.round(coords.accuracy)
+                    : null;
 
-                    const anterior = sesion.ultimaLectura;
-                    let cambioSignificativo = true;
+                const anterior = sesion.ultimaLectura;
+                let cambioSignificativo = true;
 
-                    if (anterior) {
-                        const desplazamiento = distanciaAproxMetros(
+                if (anterior) {
+                    const desplazamiento = distanciaAproxMetros(
+                        anterior.latitud,
+                        anterior.longitud,
+                        coords.latitude,
+                        coords.longitude);
+
+                    if (rumbo === null && desplazamiento >= 3) {
+                        rumbo = calcularRumboGrados(
                             anterior.latitud,
                             anterior.longitud,
                             coords.latitude,
                             coords.longitude);
+                    }
 
-                        if (rumbo === null && desplazamiento >= 3) {
-                            rumbo = calcularRumboGrados(
-                                anterior.latitud,
-                                anterior.longitud,
-                                coords.latitude,
-                                coords.longitude);
+                    cambioSignificativo = desplazamiento >= 5;
+                }
+
+                const lectura = {
+                    latitud: coords.latitude,
+                    longitud: coords.longitude,
+                    rumbo: rumbo,
+                    velocidad: velocidad,
+                    precisionMetros: precision,
+                    esSimulada: false
+                };
+
+                sesion.ultimaLectura = lectura;
+
+                const transcurrido = Date.now() - sesion.ultimoEnvioMs;
+                if (!anterior || (cambioSignificativo && transcurrido >= 1500) || transcurrido >= periodo) {
+                    emitirLectura(sesion, lectura);
+                }
+            }
+
+            function iniciarWatch(altaPrecision) {
+                if (!sesiones.has(clave)) {
+                    return;
+                }
+
+                if (sesion.watchId !== null) {
+                    try {
+                        navigator.geolocation.clearWatch(sesion.watchId);
+                    } catch (err) {
+                    }
+                    sesion.watchId = null;
+                }
+
+                sesion.watchId = navigator.geolocation.watchPosition(
+                    procesarPosicion,
+                    function (err) {
+                        if (!sesiones.has(clave)) {
+                            return;
                         }
 
-                        cambioSignificativo = desplazamiento >= 5;
-                    }
+                        // En PCs/notebooks sin chip GPS, enableHighAccuracy:true suele fallar con code 2 o 3;
+                        // degradamos automáticamente a geolocalización por red/Wi-Fi.
+                        if (altaPrecision && err && (err.code === 2 || err.code === 3)) {
+                            iniciarWatch(false);
+                            return;
+                        }
 
-                    const lectura = {
-                        latitud: coords.latitude,
-                        longitud: coords.longitude,
-                        rumbo: rumbo,
-                        velocidad: velocidad,
-                        precisionMetros: precision,
-                        esSimulada: false
-                    };
+                        if (!sesion.dotNetRef) {
+                            return;
+                        }
 
-                    sesion.ultimaLectura = lectura;
+                        let codigo = "NO_DISPONIBLE";
+                        let mensaje = "No se pudo obtener la señal GPS del dispositivo.";
 
-                    const transcurrido = Date.now() - sesion.ultimoEnvioMs;
-                    if (!anterior || (cambioSignificativo && transcurrido >= 1500) || transcurrido >= periodo) {
-                        emitirLectura(sesion, lectura);
-                    }
-                },
-                function (err) {
-                    if (!sesiones.has(clave) || !sesion.dotNetRef) {
-                        return;
-                    }
+                        if (err && err.code === 1) {
+                            codigo = "PERMISO_DENEGADO";
+                            mensaje = "Permiso GPS requerido";
+                        } else if (err && err.code === 3) {
+                            codigo = "TIMEOUT";
+                            mensaje = "Tiempo de espera agotado al obtener señal GPS.";
+                        }
 
-                    let codigo = "NO_DISPONIBLE";
-                    let mensaje = "No se pudo obtener la señal GPS del dispositivo.";
+                        sesion.dotNetRef.invokeMethodAsync("NotificarEstadoErrorGps", codigo, mensaje)
+                            .catch(function () { });
+                    },
+                    altaPrecision
+                        ? { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 }
+                        : { enableHighAccuracy: false, maximumAge: 15000, timeout: 20000 }
+                );
+            }
 
-                    if (err && err.code === 1) {
-                        codigo = "PERMISO_DENEGADO";
-                        mensaje = "Permiso GPS requerido";
-                    } else if (err && err.code === 3) {
-                        codigo = "TIMEOUT";
-                        mensaje = "Tiempo de espera agotado al obtener señal GPS.";
-                    }
+            // Solicitud rápida inicial por red/Wi-Fi para tener señal inmediata en escritorio.
+            try {
+                navigator.geolocation.getCurrentPosition(
+                    procesarPosicion,
+                    function () { },
+                    { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
+                );
+            } catch (err) {
+            }
 
-                    sesion.dotNetRef.invokeMethodAsync("NotificarEstadoErrorGps", codigo, mensaje)
-                        .catch(function () { });
-                },
-                {
-                    enableHighAccuracy: true,
-                    maximumAge: 3000,
-                    timeout: 10000
-                }
-            );
+            iniciarWatch(true);
 
             // Envío periódico cada 3-5 segundos incluso si el dispositivo permanece detenido.
             sesion.heartbeatId = setInterval(function () {

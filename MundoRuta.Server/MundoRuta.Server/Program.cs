@@ -53,6 +53,7 @@ builder.Services.AddScoped<IConfiguracionSistemaRepositorio, ConfiguracionSistem
 builder.Services.AddScoped<ILiquidacionRepositorio, LiquidacionRepositorio>();
 builder.Services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
 builder.Services.AddScoped<INotificacionEmisor, NotificacionEmisor>();
+builder.Services.AddSingleton<IUbicacionViajeStore, UbicacionViajeStore>();
 #endregion
 
 

@@ -1020,6 +1020,8 @@
 
     private CancellationTokenSource? _refrescoChat;
 
+    private CancellationTokenSource? _refrescoGps;
+
     private bool _cargado;
 
     private double? _latitudActualChofer;
@@ -1342,6 +1344,8 @@
         await CargarViajeAsync();
 
         await ConfigurarTiempoRealAsync();
+
+        IniciarRefrescoGpsRespaldo();
 
     }
 
@@ -2264,6 +2268,76 @@
 
 
 
+    private void IniciarRefrescoGpsRespaldo()
+    {
+        DetenerRefrescoGpsRespaldo();
+
+        CancellationTokenSource cts = new CancellationTokenSource();
+        _refrescoGps = cts;
+
+        _ = Task.Run(async () =>
+        {
+            using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
+
+            try
+            {
+                while (await timer.WaitForNextTickAsync(cts.Token))
+                {
+                    if (_viaje is null || ViajeId <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (EstadosViajeUI.Termino(_viaje.Estado) || EstadosViajeUI.EstaCancelado(_viaje.Estado))
+                    {
+                        break;
+                    }
+
+                    await ConsultarUbicacionActualAsync();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+    }
+
+    private void DetenerRefrescoGpsRespaldo()
+    {
+        if (_refrescoGps is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _refrescoGps.Cancel();
+            _refrescoGps.Dispose();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _refrescoGps = null;
+        }
+    }
+
+    private async Task ConsultarUbicacionActualAsync()
+    {
+        try
+        {
+            HttpResp<UbicacionChoferActualizadoDTO> resp = await Http.GetAsync<UbicacionChoferActualizadoDTO>($"api/chofer/viajes/{ViajeId}/ubicacion");
+            if (!resp.Error && resp.Respuesta is not null)
+            {
+                AlActualizarUbicacion(resp.Respuesta);
+            }
+        }
+        catch
+        {
+        }
+    }
+
     public async ValueTask DisposeAsync()
 
     {
@@ -2271,6 +2345,8 @@
         Sesion.CambioSesion -= AlCambiarSesion;
 
         DetenerRefrescoChat();
+
+        DetenerRefrescoGpsRespaldo();
 
 
 

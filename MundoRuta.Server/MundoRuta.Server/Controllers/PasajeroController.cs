@@ -20,13 +20,20 @@ namespace MundoRuta.Server.Controllers
         private readonly AppDbContext _context;
         private readonly IHubContext<ViajeHub> _hubContext;
         private readonly INotificacionEmisor _notificador;
+        private readonly IUbicacionViajeStore _ubicacionStore;
 
-        public PasajeroController(IViajeRepositorio repositorio, AppDbContext context, IHubContext<ViajeHub> hubContext, INotificacionEmisor notificador)
+        public PasajeroController(
+            IViajeRepositorio repositorio,
+            AppDbContext context,
+            IHubContext<ViajeHub> hubContext,
+            INotificacionEmisor notificador,
+            IUbicacionViajeStore ubicacionStore)
         {
             this.repositorio = repositorio;
             _context = context;
             _hubContext = hubContext;
             _notificador = notificador;
+            _ubicacionStore = ubicacionStore;
         }
 
         [HttpPut("viajes/{id:int}/cancelar")]
@@ -254,6 +261,8 @@ namespace MundoRuta.Server.Controllers
                 });
             }
 
+            UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(v.Id);
+
             var dto = new ViajeDetalladoDTO
             {
                 Id = v.Id,
@@ -289,7 +298,10 @@ namespace MundoRuta.Server.Controllers
                 IdVehiculo = v.IdVehiculo,
                 Patente = v.Vehiculo?.Patente,
                 Marca = v.Vehiculo?.Marca,
-                CalificadoPorPasajero = v.CalificadoPorPasajero
+                CalificadoPorPasajero = v.CalificadoPorPasajero,
+                LatitudActualChofer = ultimaUbicacion?.Latitud,
+                LongitudActualChofer = ultimaUbicacion?.Longitud,
+                UltimaActualizacionGps = ultimaUbicacion?.FechaHora
             };
 
             return Ok(dto);

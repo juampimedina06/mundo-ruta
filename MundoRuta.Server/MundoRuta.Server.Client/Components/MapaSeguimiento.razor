@@ -258,14 +258,18 @@
         string etiquetaEstado = EstadosViajeUI.Etiqueta(Estado);
         string etiquetaUnidad = EtiquetaUnidadMapa;
 
+        bool teniaPosicionAlInicializar = TienePosicionChofer;
+        double? latInicial = teniaPosicionAlInicializar ? LatitudActualChofer : null;
+        double? lonInicial = teniaPosicionAlInicializar ? LongitudActualChofer : null;
+
         object opciones = new
         {
             latOrigen = LatOrigenEfectiva,
             lonOrigen = LonOrigenEfectiva,
             latDestino = LatDestinoEfectiva,
             lonDestino = LonDestinoEfectiva,
-            latChofer = TienePosicionChofer ? LatitudActualChofer : null,
-            lonChofer = TienePosicionChofer ? LongitudActualChofer : null,
+            latChofer = latInicial,
+            lonChofer = lonInicial,
             origenTexto = Origen ?? string.Empty,
             destinoTexto = Destino ?? string.Empty,
             nombreChofer = etiquetaUnidad,
@@ -279,10 +283,24 @@
             {
                 _mapaInicializado = true;
                 _viajeInicializadoId = ViajeId;
-                _ultimaLatEnviada = TienePosicionChofer ? LatitudActualChofer : null;
-                _ultimaLonEnviada = TienePosicionChofer ? LongitudActualChofer : null;
+                _ultimaLatEnviada = latInicial;
+                _ultimaLonEnviada = lonInicial;
                 _ultimoChoferEnviado = etiquetaUnidad;
                 _ultimoEstadoEnviado = etiquetaEstado;
+
+                // Si llegó una señal GPS mientras el mapa terminaba de inicializarse, la aplicamos de inmediato.
+                if (TienePosicionChofer && (_ultimaLatEnviada != LatitudActualChofer || _ultimaLonEnviada != LongitudActualChofer))
+                {
+                    _ultimaLatEnviada = LatitudActualChofer;
+                    _ultimaLonEnviada = LongitudActualChofer;
+                    await JS.InvokeAsync<bool>(
+                        "mundoRutaMapa.actualizarUbicacion",
+                        _mapElementId,
+                        LatitudActualChofer!.Value,
+                        LongitudActualChofer!.Value,
+                        etiquetaUnidad,
+                        etiquetaEstado);
+                }
             }
         }
         catch

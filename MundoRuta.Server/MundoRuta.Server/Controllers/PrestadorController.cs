@@ -25,6 +25,7 @@ public class PrestadorController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IHubContext<ViajeHub> _hubContext;
     private readonly INotificacionEmisor _notificador;
+    private readonly IUbicacionViajeStore _ubicacionStore;
 
     public PrestadorController(
         IUsuarioRepositorio usuarioRepositorio,
@@ -35,7 +36,8 @@ public class PrestadorController : ControllerBase
         ICalificacionRepositorio calificacionRepositorio,
         MundoRuta.BD.Datos.AppDbContext context,
         IHubContext<ViajeHub> hubContext,
-        INotificacionEmisor notificador)
+        INotificacionEmisor notificador,
+        IUbicacionViajeStore ubicacionStore)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _viajeRepositorio = viajeRepositorio;
@@ -46,6 +48,7 @@ public class PrestadorController : ControllerBase
         _context = context;
         _hubContext = hubContext;
         _notificador = notificador;
+        _ubicacionStore = ubicacionStore;
     }
 
     // GET: lista de solicitudes pendientes
@@ -618,8 +621,10 @@ public class PrestadorController : ControllerBase
         }
     }
 
-    private static ViajeDetalladoDTO CrearDetalleDTO(Viaje viaje)
+    private ViajeDetalladoDTO CrearDetalleDTO(Viaje viaje)
     {
+        UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(viaje.Id);
+
         return new ViajeDetalladoDTO
         {
             Id = viaje.Id,
@@ -652,7 +657,10 @@ public class PrestadorController : ControllerBase
                 : NombreCompleto(viaje.Chofer.Nombre, viaje.Chofer.Apellido),
             IdVehiculo = viaje.IdVehiculo > 0 ? viaje.IdVehiculo : null,
             Patente = viaje.Vehiculo?.Patente,
-            Marca = viaje.Vehiculo?.Marca
+            Marca = viaje.Vehiculo?.Marca,
+            LatitudActualChofer = ultimaUbicacion?.Latitud,
+            LongitudActualChofer = ultimaUbicacion?.Longitud,
+            UltimaActualizacionGps = ultimaUbicacion?.FechaHora
         };
     }
 

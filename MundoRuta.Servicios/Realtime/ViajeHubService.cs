@@ -212,6 +212,10 @@ namespace MundoRuta.Servicios.Realtime
                     // Si el backend implementa el reporte vía ChoferController en vez del Hub, usamos el endpoint REST.
                     _usarEndpointHttpUbicacion = true;
                 }
+                catch (Exception)
+                {
+                    // Ante cualquier caída temporal de SignalR, hacemos fallback al endpoint REST para no perder el pulso GPS.
+                }
             }
 
             if (dto.IdViaje > 0)

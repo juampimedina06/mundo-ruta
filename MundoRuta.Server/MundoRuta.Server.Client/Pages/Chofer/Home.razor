@@ -422,7 +422,55 @@
             }
         }
 
+        await ReportarUbicacionSiHayViajeActivoAsync(latitud, longitud, rumbo, velocidad, precisionMetros, esSimulada);
+
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ReportarUbicacionSiHayViajeActivoAsync(
+        double latitud,
+        double longitud,
+        double? rumbo,
+        double? velocidad,
+        double? precisionMetros,
+        bool esSimulada)
+    {
+        if (_viajeActivo is null || _viajeActivo.Id <= 0)
+        {
+            return;
+        }
+
+        string estadoNorm = EstadosViaje.Normalizar(_viajeActivo.Estado);
+        bool viajeActivoParaGps = estadoNorm == "asignado"
+            || estadoNorm == "carga-subida"
+            || estadoNorm == "en-transito"
+            || estadoNorm == "llegada-destino";
+
+        if (!viajeActivoParaGps)
+        {
+            return;
+        }
+
+        try
+        {
+            UbicacionGpsDTO dto = new UbicacionGpsDTO
+            {
+                IdViaje = _viajeActivo.Id,
+                IdChofer = _viajeActivo.IdChofer,
+                Latitud = latitud,
+                Longitud = longitud,
+                Rumbo = rumbo,
+                VelocidadKmh = velocidad,
+                PrecisionMetros = precisionMetros,
+                EsSimulada = esSimulada,
+                FechaHora = DateTime.Now
+            };
+
+            await ViajeHubService.ReportarUbicacionAsync(dto);
+        }
+        catch
+        {
+        }
     }
 
     [JSInvokable]
@@ -477,6 +525,10 @@
             if (!resp.Error && resp.Respuesta != null)
             {
                 _viajeActivo = resp.Respuesta;
+                if (CalculadorRutaGps.EsCoordenadaValida(_latitudActual, _longitudActual))
+                {
+                    await ReportarUbicacionSiHayViajeActivoAsync(_latitudActual!.Value, _longitudActual!.Value, null, null, null, false);
+                }
             }
             else
             {
