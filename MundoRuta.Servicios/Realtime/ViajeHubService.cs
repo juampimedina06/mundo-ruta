@@ -220,7 +220,15 @@ namespace MundoRuta.Servicios.Realtime
 
             if (dto.IdViaje > 0)
             {
-                await _httpClient.PutAsJsonAsync($"api/chofer/viajes/{dto.IdViaje}/ubicacion", dto, cancellationToken);
+                HttpResponseMessage resp = await _httpClient.PutAsJsonAsync($"api/chofer/viajes/{dto.IdViaje}/ubicacion", dto, cancellationToken);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("Fallback HTTP de ubicación GPS devolvió {StatusCode} para viaje {IdViaje}.", (int)resp.StatusCode, dto.IdViaje);
+                }
+            }
+            else if (dto.IdChofer.HasValue && dto.IdChofer.Value > 0)
+            {
+                await _httpClient.PutAsJsonAsync("api/chofer/ubicacion", dto, cancellationToken);
             }
         }
 

@@ -1,0 +1,219 @@
+.mr-ac-root {
+    position: relative;
+    width: 100%;
+}
+
+.mr-ac-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.mr-ac-icon-left {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #44474c;
+    font-size: 20px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.mr-ac-icon-left--destino {
+    color: #0A2240;
+}
+
+.mr-ac-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 3.75rem 0 2.6rem;
+    border-radius: 0.65rem;
+    border: 1px solid #c5c6cd;
+    background-color: #ffffff;
+    color: #0b1c30;
+    font-size: 14px;
+    line-height: 20px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
+}
+
+.mr-ac-input::placeholder {
+    color: #74777d;
+}
+
+.mr-ac-input:focus {
+    border-color: #0A2240;
+    box-shadow: 0 0 0 3px rgba(10, 34, 64, 0.12);
+}
+
+.mr-ac-input--verificada {
+    border-color: #059669;
+    background-color: #f8fffb;
+}
+
+.mr-ac-input--verificada:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+}
+
+.mr-ac-status-right {
+    position: absolute;
+    right: 0.55rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.mr-ac-verified-icon {
+    color: #059669;
+    font-size: 18px;
+    font-variation-settings: 'FILL' 1;
+}
+
+.mr-ac-clear-btn {
+    border: none;
+    background: transparent;
+    color: #74777d;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mr-ac-clear-btn:hover {
+    background-color: #eef1f6;
+    color: #0b1c30;
+}
+
+.mr-ac-clear-btn .material-symbols-outlined {
+    font-size: 16px;
+}
+
+.mr-ac-spinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid #d7dce6;
+    border-top-color: #0A2240;
+    border-radius: 50%;
+    display: inline-block;
+    animation: mr-ac-spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes mr-ac-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.mr-ac-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.32rem;
+    font-size: 11.5px;
+    line-height: 15px;
+}
+
+.mr-ac-hint .material-symbols-outlined {
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.mr-ac-hint--ok {
+    color: #047857;
+    font-weight: 600;
+}
+
+.mr-ac-hint--tip {
+    color: #64748b;
+}
+
+.mr-ac-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: #ffffff;
+    border: 1px solid #d5dbe7;
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 28px rgba(10, 34, 64, 0.14);
+    overflow: hidden;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.mr-ac-option {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #f1f4f9;
+    background: #ffffff;
+    padding: 0.65rem 0.85rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.mr-ac-option:last-child {
+    border-bottom: none;
+}
+
+.mr-ac-option:hover,
+.mr-ac-option--active {
+    background-color: #f0f5ff;
+}
+
+.mr-ac-option-icon {
+    font-size: 18px;
+    color: #0A2240;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.mr-ac-option-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mr-ac-option-main {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0b1c30;
+    line-height: 18px;
+}
+
+.mr-ac-option-sub {
+    font-size: 11.5px;
+    color: #5b6472;
+    line-height: 16px;
+    margin-top: 1px;
+}
+
+.mr-ac-empty {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.9rem;
+    font-size: 12.5px;
+    color: #5b6472;
+}
+
+.mr-ac-empty .material-symbols-outlined {
+    font-size: 18px;
+    color: #64748b;
+    flex-shrink: 0;
+}

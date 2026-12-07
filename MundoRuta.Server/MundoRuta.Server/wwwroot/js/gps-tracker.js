@@ -2,6 +2,49 @@
     "use strict";
 
     const sesiones = new Map();
+    const CACHE_GPS_KEY = "mr_ultimo_gps_real";
+    const CACHE_GPS_TTL_MS = 15 * 60 * 1000;
+
+    function guardarGpsEnCache(lectura) {
+        try {
+            if (!lectura || lectura.esSimulada || !esCoordenadaValida(lectura.latitud, lectura.longitud)) {
+                return;
+            }
+            localStorage.setItem(CACHE_GPS_KEY, JSON.stringify({
+                latitud: lectura.latitud,
+                longitud: lectura.longitud,
+                precisionMetros: lectura.precisionMetros,
+                ts: Date.now()
+            }));
+        } catch (err) {
+        }
+    }
+
+    function leerGpsEnCache() {
+        try {
+            const raw = localStorage.getItem(CACHE_GPS_KEY);
+            if (!raw) {
+                return null;
+            }
+            const data = JSON.parse(raw);
+            if (!data || !esCoordenadaValida(data.latitud, data.longitud)) {
+                return null;
+            }
+            if (!data.ts || (Date.now() - data.ts) > CACHE_GPS_TTL_MS) {
+                return null;
+            }
+            return {
+                latitud: data.latitud,
+                longitud: data.longitud,
+                rumbo: null,
+                velocidad: null,
+                precisionMetros: data.precisionMetros || null,
+                esSimulada: false
+            };
+        } catch (err) {
+            return null;
+        }
+    }
 
     function esNumeroFinito(valor) {
         return typeof valor === "number" && Number.isFinite(valor);
@@ -178,6 +221,7 @@
                 };
 
                 sesion.ultimaLectura = lectura;
+                guardarGpsEnCache(lectura);
 
                 const transcurrido = Date.now() - sesion.ultimoEnvioMs;
                 if (!anterior || (cambioSignificativo && transcurrido >= 1500) || transcurrido >= periodo) {
@@ -236,6 +280,14 @@
                 );
             }
 
+            // Si ya obtuvimos una lectura real reciente en este dispositivo (ej. desde /chofer/home),
+            // la emitimos al instante para evitar demoras al cambiar de pantalla.
+            const lecturaReciente = leerGpsEnCache();
+            if (lecturaReciente) {
+                sesion.ultimaLectura = lecturaReciente;
+                emitirLectura(sesion, lecturaReciente);
+            }
+
             // Solicitud rápida inicial por red/Wi-Fi para tener señal inmediata en escritorio.
             try {
                 navigator.geolocation.getCurrentPosition(
@@ -267,7 +319,7 @@
         },
 
         /**
-         * Modo Simulación / Fallback en ruta (emite coordenadas interpoladas entre origen y destino).
+         * Modo Simulación / Fallback en ruta (sigue las calles reales vía OSRM con respaldo interpolado).
          */
         iniciarSimulacion: function (clave, latOrigen, lonOrigen, latDestino, lonDestino, intervaloMs, dotNetRef) {
             const sesion = obtenerOCrearSesion(clave);
@@ -275,22 +327,44 @@
             detenerSimulacionInterna(sesion);
             sesion.dotNetRef = dotNetRef || sesion.dotNetRef;
 
-            const inicioLat = esCoordenadaValida(latOrigen, lonOrigen) ? latOrigen : -34.60372;
-            const inicioLon = esCoordenadaValida(latOrigen, lonOrigen) ? lonOrigen : -58.38451;
-            const finLat = esCoordenadaValida(latDestino, lonDestino) ? latDestino : -34.47480;
-            const finLon = esCoordenadaValida(latDestino, lonDestino) ? lonDestino : -58.65420;
+            const inicioLat = esCoordenadaValida(latOrigen, lonOrigen) ? latOrigen : -31.40940;
+            const inicioLon = esCoordenadaValida(latOrigen, lonOrigen) ? lonOrigen : -64.20160;
+            const finLat = esCoordenadaValida(latDestino, lonDestino) ? latDestino : -31.36720;
+            const finLon = esCoordenadaValida(latDestino, lonDestino) ? lonDestino : -64.23610;
 
             const periodo = esNumeroFinito(intervaloMs) && intervaloMs >= 1000 && intervaloMs <= 5000
                 ? intervaloMs
                 : 3500;
 
-            const totalPasos = 24;
+            const totalPasos = 28;
             if (sesion.pasoSimulacion >= totalPasos) {
                 sesion.pasoSimulacion = 0;
             }
 
             let prevLat = null;
             let prevLon = null;
+            let rutaVialSimulada = null;
+
+            function muestrearRutaVial(coordsGeoJson, pasos) {
+                const puntos = [];
+                for (let i = 0; i < coordsGeoJson.length; i++) {
+                    const lng = coordsGeoJson[i][0];
+                    const lat = coordsGeoJson[i][1];
+                    if (esCoordenadaValida(lat, lng)) {
+                        puntos.push([lat, lng]);
+                    }
+                }
+                if (puntos.length < 2) {
+                    return null;
+                }
+
+                const muestreados = [];
+                for (let p = 0; p <= pasos; p++) {
+                    const idx = Math.min(Math.round((p / pasos) * (puntos.length - 1)), puntos.length - 1);
+                    muestreados.push(puntos[idx]);
+                }
+                return muestreados;
+            }
 
             function ejecutarPaso() {
                 if (!sesiones.has(clave)) {
@@ -298,10 +372,18 @@
                     return;
                 }
 
-                const fraccion = Math.min(sesion.pasoSimulacion / totalPasos, 1);
-                const desvioCurva = Math.sin(fraccion * Math.PI) * 0.0045;
-                const latActual = inicioLat + (finLat - inicioLat) * fraccion + desvioCurva;
-                const lonActual = inicioLon + (finLon - inicioLon) * fraccion - (desvioCurva * 0.6);
+                let latActual;
+                let lonActual;
+
+                if (rutaVialSimulada && rutaVialSimulada.length > sesion.pasoSimulacion) {
+                    latActual = rutaVialSimulada[sesion.pasoSimulacion][0];
+                    lonActual = rutaVialSimulada[sesion.pasoSimulacion][1];
+                } else {
+                    const fraccion = Math.min(sesion.pasoSimulacion / totalPasos, 1);
+                    const desvioCurva = Math.sin(fraccion * Math.PI) * 0.0025;
+                    latActual = inicioLat + (finLat - inicioLat) * fraccion + desvioCurva;
+                    lonActual = inicioLon + (finLon - inicioLon) * fraccion - (desvioCurva * 0.6);
+                }
 
                 let rumbo = null;
                 if (prevLat !== null && prevLon !== null) {
@@ -317,7 +399,7 @@
                     latitud: latActual,
                     longitud: lonActual,
                     rumbo: rumbo,
-                    velocidad: 40.0, // km/h simulados en ruta
+                    velocidad: 40.0,
                     precisionMetros: 8,
                     esSimulada: true
                 };
@@ -334,8 +416,34 @@
                 }
             }
 
-            ejecutarPaso();
-            sesion.simulacionId = setInterval(ejecutarPaso, periodo);
+            // Obtenemos las calles reales por OSRM (máx. 2.5s) y luego iniciamos el recorrido sobre la ruta real.
+            const urlOsrm = "https://router.project-osrm.org/route/v1/driving/"
+                + inicioLon + "," + inicioLat + ";" + finLon + "," + finLat
+                + "?overview=full&geometries=geojson";
+
+            const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(function () { controller.abort(); }, 2500) : null;
+
+            fetch(urlOsrm, controller ? { signal: controller.signal } : undefined)
+                .then(function (resp) { return resp.ok ? resp.json() : null; })
+                .then(function (data) {
+                    const coords = data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates;
+                    if (Array.isArray(coords) && coords.length >= 2) {
+                        rutaVialSimulada = muestrearRutaVial(coords, totalPasos);
+                    }
+                })
+                .catch(function () { })
+                .finally(function () {
+                    if (timeoutId !== null) {
+                        clearTimeout(timeoutId);
+                    }
+                    if (!sesiones.has(clave)) {
+                        return;
+                    }
+                    ejecutarPaso();
+                    sesion.simulacionId = setInterval(ejecutarPaso, periodo);
+                });
+
             return true;
         },
 

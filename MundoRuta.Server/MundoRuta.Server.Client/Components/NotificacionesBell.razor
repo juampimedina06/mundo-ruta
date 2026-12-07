@@ -179,15 +179,10 @@
 
     private void Navegar(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url))
+        string? destino = ResolutorRutaNotificacion.Resolver(url, Sesion.Rol);
+        if (string.IsNullOrWhiteSpace(destino))
         {
             return;
-        }
-
-        string destino = url.Trim();
-        if (!destino.StartsWith('/'))
-        {
-            destino = "/" + destino;
         }
 
         Navegacion.NavigateTo(destino);

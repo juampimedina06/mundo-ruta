@@ -18,6 +18,7 @@ namespace MundoRuta.Server.Client.Infraestructura
         private readonly SemaphoreSlim _sincronizacionLock = new SemaphoreSlim(1, 1);
         private string? _grupoActual;
         private int _idGrupoActual;
+        private int _idUsuarioActual;
         private bool _disposed;
 
         public GrupoRolHubCoordinador(
@@ -60,40 +61,86 @@ namespace MundoRuta.Server.Client.Infraestructura
             await _sincronizacionLock.WaitAsync(cancellationToken);
             try
             {
-                // Tras una reconexión cambia el ConnectionId y el servidor ya no recuerda el grupo.
+                // Tras una reconexión cambia el ConnectionId y el servidor ya no recuerda los grupos.
                 if (reconectado)
                 {
                     _grupoActual = null;
                     _idGrupoActual = 0;
+                    _idUsuarioActual = 0;
                 }
 
-                string? grupoDeseado = ObtenerGrupoDeseado(out int idDeseado);
-                if (string.Equals(grupoDeseado, _grupoActual, StringComparison.Ordinal) && idDeseado == _idGrupoActual)
-                {
-                    return;
-                }
-
-                if (_grupoActual is not null)
-                {
-                    await SalirDelGrupoAsync(_grupoActual, _idGrupoActual);
-                    _grupoActual = null;
-                    _idGrupoActual = 0;
-                }
-
-                if (grupoDeseado is null)
-                {
-                    return;
-                }
-
-                if (await UnirseAlGrupoAsync(grupoDeseado, idDeseado))
-                {
-                    _grupoActual = grupoDeseado;
-                    _idGrupoActual = idDeseado;
-                }
+                await SincronizarGrupoRolAsync();
+                await SincronizarGrupoUsuarioAsync();
             }
             finally
             {
                 _sincronizacionLock.Release();
+            }
+        }
+
+        private async Task SincronizarGrupoRolAsync()
+        {
+            string? grupoDeseado = ObtenerGrupoDeseado(out int idDeseado);
+            if (string.Equals(grupoDeseado, _grupoActual, StringComparison.Ordinal) && idDeseado == _idGrupoActual)
+            {
+                return;
+            }
+
+            if (_grupoActual is not null)
+            {
+                await SalirDelGrupoAsync(_grupoActual, _idGrupoActual);
+                _grupoActual = null;
+                _idGrupoActual = 0;
+            }
+
+            if (grupoDeseado is null)
+            {
+                return;
+            }
+
+            if (await UnirseAlGrupoAsync(grupoDeseado, idDeseado))
+            {
+                _grupoActual = grupoDeseado;
+                _idGrupoActual = idDeseado;
+            }
+        }
+
+        // Grupo usuario_{id}: recibe "NuevaNotificacion" sin importar el rol (incluido Admin).
+        private async Task SincronizarGrupoUsuarioAsync()
+        {
+            int idDeseado = _sesion.EstaLogueado ? _sesion.Id : 0;
+            if (idDeseado == _idUsuarioActual)
+            {
+                return;
+            }
+
+            if (_idUsuarioActual != 0 && _hub.EstaConectado)
+            {
+                try
+                {
+                    await _hub.SalirDeUsuario(_idUsuarioActual);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "No se pudo salir del grupo usuario_{Id}.", _idUsuarioActual);
+                }
+            }
+            _idUsuarioActual = 0;
+
+            if (idDeseado == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await _hub.UnirseAUsuario(idDeseado);
+                _idUsuarioActual = idDeseado;
+                _logger.LogInformation("Unido al grupo usuario_{Id} del hub.", idDeseado);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo unir al grupo usuario_{Id}.", idDeseado);
             }
         }
 

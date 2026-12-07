@@ -291,6 +291,7 @@
     private string? _estadoGpsTexto;
 
     private bool _cargando = true;
+    private bool _contextoCargado;
     private ViajeChoferDTO? _viajeActivo;
     private ChoferPerfilDTO? _perfil;
     private List<ChoferViajeHistorialDTO> _historial = new();
@@ -306,8 +307,29 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Sesion.CambioSesion += AlCambiarSesion;
         ViajeHubService.EstadoViajeActualizado += OnEstadoViajeActualizado;
         ViajeHubService.ViajeAsignado += OnViajeAsignado;
+        await IntentarCargarSesionAsync();
+    }
+
+    private void AlCambiarSesion()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await IntentarCargarSesionAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task IntentarCargarSesionAsync()
+    {
+        if (_contextoCargado || !Sesion.Restaurada || Sesion.Id <= 0)
+        {
+            return;
+        }
+
+        _contextoCargado = true;
         await Task.WhenAll(
             ConsultarViajeActivoAsync(),
             CargarContextoConductorAsync()
@@ -330,7 +352,7 @@
             await InicializarMapaAsync();
         }
 
-        if (!_gpsIniciado && _mapaInicializado)
+        if (!_gpsIniciado)
         {
             _gpsIniciado = true;
             _dotNetRef ??= DotNetObjectReference.Create(this);
@@ -435,18 +457,28 @@
         double? precisionMetros,
         bool esSimulada)
     {
-        if (_viajeActivo is null || _viajeActivo.Id <= 0)
+        int idViaje = 0;
+        int idChofer = Sesion.Id;
+
+        if (_viajeActivo is not null && _viajeActivo.Id > 0)
         {
-            return;
+            string estadoNorm = EstadosViaje.Normalizar(_viajeActivo.Estado);
+            bool viajeActivoParaGps = estadoNorm == "asignado"
+                || estadoNorm == "carga-subida"
+                || estadoNorm == "en-transito"
+                || estadoNorm == "llegada-destino";
+
+            if (viajeActivoParaGps)
+            {
+                idViaje = _viajeActivo.Id;
+                if (_viajeActivo.IdChofer > 0)
+                {
+                    idChofer = _viajeActivo.IdChofer;
+                }
+            }
         }
 
-        string estadoNorm = EstadosViaje.Normalizar(_viajeActivo.Estado);
-        bool viajeActivoParaGps = estadoNorm == "asignado"
-            || estadoNorm == "carga-subida"
-            || estadoNorm == "en-transito"
-            || estadoNorm == "llegada-destino";
-
-        if (!viajeActivoParaGps)
+        if (idViaje <= 0 && idChofer <= 0)
         {
             return;
         }
@@ -455,8 +487,8 @@
         {
             UbicacionGpsDTO dto = new UbicacionGpsDTO
             {
-                IdViaje = _viajeActivo.Id,
-                IdChofer = _viajeActivo.IdChofer,
+                IdViaje = idViaje,
+                IdChofer = idChofer,
                 Latitud = latitud,
                 Longitud = longitud,
                 Rumbo = rumbo,
@@ -637,6 +669,7 @@
         }
 
         _desechado = true;
+        Sesion.CambioSesion -= AlCambiarSesion;
         ViajeHubService.EstadoViajeActualizado -= OnEstadoViajeActualizado;
         ViajeHubService.ViajeAsignado -= OnViajeAsignado;
 

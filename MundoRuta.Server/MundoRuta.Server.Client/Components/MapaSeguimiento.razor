@@ -23,11 +23,11 @@
             </button>
         </div>
 
-        @if (!TienePosicionChofer)
+        @if (MostrarSeguimientoChofer && !TienePosicionChofer)
         {
             <div class="mr-mapa-waiting-banner">
                 <span class="material-symbols-outlined mr-mapa-waiting-banner__icon">satellite_alt</span>
-                <span>Esperando señal GPS de la unidad asignada...</span>
+                <span>@(EstaYendoAlOrigen ? "Esperando señal GPS del chofer en camino al origen..." : "Esperando señal GPS de la unidad asignada...")</span>
             </div>
         }
     </div>
@@ -47,7 +47,7 @@
         <div class="mr-mapa-tele-item">
             <span class="mr-mapa-tele-label">
                 <span class="material-symbols-outlined mr-mapa-tele-icon">straighten</span>
-                Distancia restante aprox.
+                @(EstaYendoAlOrigen ? "Distancia al punto de origen" : "Distancia restante aprox.")
             </span>
             <span class="mr-mapa-tele-value mr-mapa-tnum">
                 @CalculadorRutaGps.FormatearDistancia(_metricas.DistanciaRestanteKm)
@@ -139,6 +139,7 @@
     private DotNetObjectReference<MapaSeguimiento>? _dotNetRef;
 
     private bool _mapaInicializado;
+    private bool _inicializandoMapa;
     private bool _desechado;
     private int _viajeInicializadoId;
 
@@ -159,7 +160,23 @@
     private double? LatDestinoEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudDestino, LongitudDestino) ? LatitudDestino : _latDestinoResuelta;
     private double? LonDestinoEfectiva => CalculadorRutaGps.EsCoordenadaValida(LatitudDestino, LongitudDestino) ? LongitudDestino : _lonDestinoResuelta;
 
-    private bool TienePosicionChofer => CalculadorRutaGps.EsCoordenadaValida(LatitudActualChofer, LongitudActualChofer);
+    private bool EstaYendoAlOrigen =>
+        string.Equals(MundoRuta.Shared.EstadosViaje.Normalizar(Estado), "asignado", StringComparison.Ordinal);
+
+    private bool MostrarSeguimientoChofer
+    {
+        get
+        {
+            string norm = MundoRuta.Shared.EstadosViaje.Normalizar(Estado);
+            return norm == "asignado"
+                || norm == "carga-subida"
+                || norm == "en-transito"
+                || norm == "llegada-destino";
+        }
+    }
+
+    private bool TienePosicionChofer =>
+        MostrarSeguimientoChofer && CalculadorRutaGps.EsCoordenadaValida(LatitudActualChofer, LongitudActualChofer);
 
     private int ProgresoVisible => _metricas.ProgresoPorcentaje ?? ProgresoRespaldo;
 
@@ -199,7 +216,10 @@
 
         if (!_mapaInicializado)
         {
-            await InicializarMapaAsync();
+            if (!_inicializandoMapa)
+            {
+                await InicializarMapaAsync();
+            }
             return;
         }
 
@@ -253,6 +273,12 @@
 
     private async Task InicializarMapaAsync()
     {
+        if (_inicializandoMapa || _desechado)
+        {
+            return;
+        }
+
+        _inicializandoMapa = true;
         _dotNetRef ??= DotNetObjectReference.Create(this);
 
         string etiquetaEstado = EstadosViajeUI.Etiqueta(Estado);
@@ -288,23 +314,43 @@
                 _ultimoChoferEnviado = etiquetaUnidad;
                 _ultimoEstadoEnviado = etiquetaEstado;
 
-                // Si llegó una señal GPS mientras el mapa terminaba de inicializarse, la aplicamos de inmediato.
+                // Si llegó una señal GPS o cambió el estado mientras el mapa terminaba de inicializarse, lo aplicamos de inmediato.
+                string estadoActual = EstadosViajeUI.Etiqueta(Estado);
+                string unidadActual = EtiquetaUnidadMapa;
+
                 if (TienePosicionChofer && (_ultimaLatEnviada != LatitudActualChofer || _ultimaLonEnviada != LongitudActualChofer))
                 {
                     _ultimaLatEnviada = LatitudActualChofer;
                     _ultimaLonEnviada = LongitudActualChofer;
+                    _ultimoChoferEnviado = unidadActual;
+                    _ultimoEstadoEnviado = estadoActual;
                     await JS.InvokeAsync<bool>(
                         "mundoRutaMapa.actualizarUbicacion",
                         _mapElementId,
                         LatitudActualChofer!.Value,
                         LongitudActualChofer!.Value,
-                        etiquetaUnidad,
-                        etiquetaEstado);
+                        unidadActual,
+                        estadoActual);
+                }
+                else if (!string.Equals(_ultimoChoferEnviado, unidadActual, StringComparison.Ordinal)
+                    || !string.Equals(_ultimoEstadoEnviado, estadoActual, StringComparison.Ordinal))
+                {
+                    _ultimoChoferEnviado = unidadActual;
+                    _ultimoEstadoEnviado = estadoActual;
+                    await JS.InvokeVoidAsync(
+                        "mundoRutaMapa.actualizarMetadatos",
+                        _mapElementId,
+                        unidadActual,
+                        estadoActual);
                 }
             }
         }
         catch
         {
+        }
+        finally
+        {
+            _inicializandoMapa = false;
         }
     }
 

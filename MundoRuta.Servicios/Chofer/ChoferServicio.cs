@@ -17,9 +17,12 @@ namespace MundoRuta.Servicios.Chofer
             _http = http;
         }
 
-        public Task<HttpResp<ViajeChoferDTO>> ObtenerViajeActivoAsync(int choferId)
+        public Task<HttpResp<ViajeChoferDTO>> ObtenerViajeActivoAsync(int choferId, int? viajeId = null)
         {
-            return _http.GetAsync<ViajeChoferDTO>($"{RutaBase}/{choferId}/viaje-activo");
+            string url = viajeId.HasValue && viajeId.Value > 0
+                ? $"{RutaBase}/{choferId}/viaje-activo?viajeId={viajeId.Value}"
+                : $"{RutaBase}/{choferId}/viaje-activo";
+            return _http.GetAsync<ViajeChoferDTO>(url);
         }
 
         public Task<HttpResp<object>> AvanzarEstadoViajeAsync(int viajeId)

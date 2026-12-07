@@ -1,0 +1,359 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+<div class="mr-ac-root">
+    <div class="mr-ac-input-wrap">
+        <span class="material-symbols-outlined mr-ac-icon-left @(EsDestino ? "mr-ac-icon-left--destino" : string.Empty)">@Icono</span>
+
+        <input id="@InputId"
+               type="text"
+               class="mr-ac-input @(Verificada ? "mr-ac-input--verificada" : string.Empty)"
+               placeholder="@Placeholder"
+               autocomplete="off"
+               maxlength="100"
+               value="@Value"
+               @oninput="AlEscribirAsync"
+               @onfocus="AlEnfocar"
+               @onblur="AlPerderFocoAsync"
+               @onkeydown="AlPresionarTeclaAsync"
+               @onkeydown:preventDefault="_prevenirEnter" />
+
+        <div class="mr-ac-status-right">
+            @if (_buscando)
+            {
+                <span class="mr-ac-spinner" aria-label="Buscando direcciones"></span>
+            }
+            else if (Verificada && !string.IsNullOrWhiteSpace(Value))
+            {
+                <span class="material-symbols-outlined mr-ac-verified-icon" title="Dirección verificada para GPS">check_circle</span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Value))
+            {
+                <button type="button"
+                        class="mr-ac-clear-btn"
+                        title="Limpiar dirección"
+                        @onmousedown="LimpiarAsync"
+                        @onmousedown:preventDefault="true">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (Verificada && !string.IsNullOrWhiteSpace(Value))
+    {
+        <div class="mr-ac-hint mr-ac-hint--ok">
+            <span class="material-symbols-outlined">gps_fixed</span>
+            <span>Dirección verificada en el mapa</span>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Value) && Value.Trim().Length >= 3 && !_abierto && !_buscando)
+    {
+        <div class="mr-ac-hint mr-ac-hint--tip">
+            <span class="material-symbols-outlined">info</span>
+            <span>Elegí una sugerencia de la lista para asegurar la ubicación exacta</span>
+        </div>
+    }
+
+    @if (_abierto)
+    {
+        <div class="mr-ac-dropdown" role="listbox">
+            @if (_buscando && _sugerencias.Count == 0)
+            {
+                <div class="mr-ac-empty">
+                    <span class="mr-ac-spinner"></span>
+                    <span>Buscando direcciones en Argentina...</span>
+                </div>
+            }
+            else if (_sugerencias.Count > 0)
+            {
+                @for (int i = 0; i < _sugerencias.Count; i++)
+                {
+                    int idx = i;
+                    SugerenciaDireccion item = _sugerencias[idx];
+                    bool activo = idx == _indiceActivo;
+
+                    <button type="button"
+                            role="option"
+                            aria-selected="@activo"
+                            class="mr-ac-option @(activo ? "mr-ac-option--active" : string.Empty)"
+                            @onmousedown="() => SeleccionarAsync(item)"
+                            @onmousedown:preventDefault="true"
+                            @onmouseenter="() => _indiceActivo = idx">
+                        <span class="material-symbols-outlined mr-ac-option-icon">location_on</span>
+                        <span class="mr-ac-option-text">
+                            <span class="mr-ac-option-main">@item.Principal</span>
+                            @if (!string.IsNullOrWhiteSpace(item.Secundario))
+                            {
+                                <span class="mr-ac-option-sub">@item.Secundario</span>
+                            }
+                        </span>
+                    </button>
+                }
+            }
+            else if (_sinResultados)
+            {
+                <div class="mr-ac-empty">
+                    <span class="material-symbols-outlined">search_off</span>
+                    <span>No encontramos esa dirección. Probá agregando la ciudad (ej. Córdoba).</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string InputId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Escribí una dirección (ej. Av. Colón 1450, Córdoba)";
+
+    [Parameter]
+    public string Icono { get; set; } = "location_on";
+
+    [Parameter]
+    public bool EsDestino { get; set; }
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public bool Verificada { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VerificadaChanged { get; set; }
+
+    private readonly List<SugerenciaDireccion> _sugerencias = new();
+    private CancellationTokenSource? _debounceCts;
+    private bool _abierto;
+    private bool _buscando;
+    private bool _sinResultados;
+    private bool _prevenirEnter;
+    private int _indiceActivo = -1;
+    private bool _disposed;
+
+    private async Task AlEscribirAsync(ChangeEventArgs e)
+    {
+        string nuevoTexto = e.Value?.ToString() ?? string.Empty;
+        Value = nuevoTexto;
+        await ValueChanged.InvokeAsync(nuevoTexto);
+
+        if (Verificada)
+        {
+            Verificada = false;
+            await VerificadaChanged.InvokeAsync(false);
+        }
+
+        CancelarBusquedaPendiente();
+
+        string limpio = nuevoTexto.Trim();
+        if (limpio.Length < 3)
+        {
+            _sugerencias.Clear();
+            _abierto = false;
+            _buscando = false;
+            _sinResultados = false;
+            _indiceActivo = -1;
+            return;
+        }
+
+        _abierto = true;
+        _buscando = true;
+        _sinResultados = false;
+        StateHasChanged();
+
+        CancellationTokenSource cts = new CancellationTokenSource();
+        CancellationToken token = cts.Token;
+        _debounceCts = cts;
+
+        try
+        {
+            await Task.Delay(320, token);
+            if (token.IsCancellationRequested || _disposed)
+            {
+                return;
+            }
+
+            SugerenciaDireccion[]? resultados = await JS.InvokeAsync<SugerenciaDireccion[]>(
+                "mundoRutaMapa.buscarDirecciones",
+                token,
+                limpio);
+
+            if (token.IsCancellationRequested || _disposed)
+            {
+                return;
+            }
+
+            _sugerencias.Clear();
+            if (resultados is not null && resultados.Length > 0)
+            {
+                _sugerencias.AddRange(resultados);
+                _indiceActivo = 0;
+                _sinResultados = false;
+            }
+            else
+            {
+                _indiceActivo = -1;
+                _sinResultados = true;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+        catch
+        {
+            _sugerencias.Clear();
+            _indiceActivo = -1;
+            _sinResultados = true;
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested && !_disposed)
+            {
+                _buscando = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void AlEnfocar()
+    {
+        if (_sugerencias.Count > 0 && !Verificada)
+        {
+            _abierto = true;
+        }
+    }
+
+    private async Task AlPerderFocoAsync()
+    {
+        await Task.Delay(120);
+        if (!_disposed)
+        {
+            _abierto = false;
+            _indiceActivo = -1;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AlPresionarTeclaAsync(KeyboardEventArgs e)
+    {
+        _prevenirEnter = false;
+
+        if (!_abierto || _sugerencias.Count == 0)
+        {
+            if (e.Key == "Escape")
+            {
+                _abierto = false;
+            }
+            return;
+        }
+
+        if (e.Key == "ArrowDown")
+        {
+            _prevenirEnter = true;
+            _indiceActivo = (_indiceActivo + 1) % _sugerencias.Count;
+        }
+        else if (e.Key == "ArrowUp")
+        {
+            _prevenirEnter = true;
+            _indiceActivo = _indiceActivo <= 0 ? _sugerencias.Count - 1 : _indiceActivo - 1;
+        }
+        else if (e.Key == "Enter")
+        {
+            _prevenirEnter = true;
+            int indice = _indiceActivo >= 0 && _indiceActivo < _sugerencias.Count ? _indiceActivo : 0;
+            await SeleccionarAsync(_sugerencias[indice]);
+        }
+        else if (e.Key == "Escape")
+        {
+            _abierto = false;
+            _indiceActivo = -1;
+        }
+    }
+
+    private async Task SeleccionarAsync(SugerenciaDireccion item)
+    {
+        CancelarBusquedaPendiente();
+
+        Value = item.Texto;
+        Verificada = true;
+        _abierto = false;
+        _buscando = false;
+        _sinResultados = false;
+        _indiceActivo = -1;
+        _sugerencias.Clear();
+
+        try
+        {
+            await JS.InvokeVoidAsync("mundoRutaMapa.guardarDireccionVerificada", item.Texto, item.Lat, item.Lon);
+        }
+        catch
+        {
+        }
+
+        await ValueChanged.InvokeAsync(item.Texto);
+        await VerificadaChanged.InvokeAsync(true);
+    }
+
+    private async Task LimpiarAsync()
+    {
+        CancelarBusquedaPendiente();
+
+        Value = string.Empty;
+        Verificada = false;
+        _abierto = false;
+        _buscando = false;
+        _sinResultados = false;
+        _indiceActivo = -1;
+        _sugerencias.Clear();
+
+        await ValueChanged.InvokeAsync(string.Empty);
+        await VerificadaChanged.InvokeAsync(false);
+    }
+
+    private void CancelarBusquedaPendiente()
+    {
+        if (_debounceCts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _debounceCts = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CancelarBusquedaPendiente();
+    }
+
+    private sealed class SugerenciaDireccion
+    {
+        public string Texto { get; set; } = string.Empty;
+        public string Principal { get; set; } = string.Empty;
+        public string Secundario { get; set; } = string.Empty;
+        public double Lat { get; set; }
+        public double Lon { get; set; }
+    }
+}

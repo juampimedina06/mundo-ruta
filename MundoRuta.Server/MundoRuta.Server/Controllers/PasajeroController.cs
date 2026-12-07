@@ -100,12 +100,12 @@ namespace MundoRuta.Server.Controllers
             if (viaje.IdUsuario > 0)
             {
                 await _notificador.CrearYEmitirAsync(
-                    viaje.IdUsuario, "Viaje cancelado", textoCancelado, "VIAJE", $"/viajes/{viaje.Id}");
+                    viaje.IdUsuario, "Viaje cancelado", textoCancelado, "VIAJE", "/prestador/viajes");
             }
 
             int usuarioChofer = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
             await _notificador.CrearYEmitirAsync(
-                usuarioChofer, "Viaje cancelado", textoCancelado, "VIAJE", $"/chofer/viaje-activo/{viaje.Id}");
+                usuarioChofer, "Viaje cancelado", textoCancelado, "VIAJE", "/chofer/home");
 
             return Ok(new { mensaje = "Viaje cancelado con éxito" });
         }
@@ -199,12 +199,56 @@ namespace MundoRuta.Server.Controllers
             if (viaje.IdUsuario > 0)
             {
                 await _notificador.CrearYEmitirAsync(
-                    viaje.IdUsuario, tituloResp, textoResp, "VIAJE", $"/viajes/{id}");
+                    viaje.IdUsuario, tituloResp, textoResp, "VIAJE", "/prestador/viajes");
             }
 
             int usuarioChoferResp = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
             await _notificador.CrearYEmitirAsync(
-                usuarioChoferResp, tituloResp, textoResp, "VIAJE", $"/chofer/viaje-activo/{id}");
+                usuarioChoferResp, tituloResp, textoResp, "VIAJE", dto.Aceptar ? $"/chofer/viaje-activo/{id}" : "/chofer/home");
+
+            if (dto.Aceptar)
+            {
+                ViajeAsignadoDTO asignadoRespDto = new ViajeAsignadoDTO
+                {
+                    IdViaje = viaje.Id,
+                    IdPrestador = viaje.IdUsuario,
+                    IdChofer = viaje.IdChofer > 0 ? viaje.IdChofer : null,
+                    Monto = viaje.Monto,
+                    Estado = viaje.Estado
+                };
+
+                await _hubContext.Clients.Group($"viaje_{viaje.Id}").SendAsync("ViajeAsignado", asignadoRespDto);
+                if (viaje.IdUsuario > 0)
+                {
+                    await _hubContext.Clients.Group($"prestador_{viaje.IdUsuario}").SendAsync("ViajeAsignado", asignadoRespDto);
+                }
+                if (viaje.IdChofer > 0)
+                {
+                    await _hubContext.Clients.Group($"chofer_{viaje.IdChofer}").SendAsync("ViajeAsignado", asignadoRespDto);
+                }
+                if (usuarioChoferResp > 0 && usuarioChoferResp != viaje.IdChofer)
+                {
+                    await _hubContext.Clients.Group($"chofer_{usuarioChoferResp}").SendAsync("ViajeAsignado", asignadoRespDto);
+                }
+                if (viaje.IdPasajero > 0)
+                {
+                    await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("ViajeAsignado", asignadoRespDto);
+                }
+
+                UbicacionChoferActualizadoDTO? ubiInicialResp = _ubicacionStore.ObtenerPorChofer(viaje.IdChofer, usuarioChoferResp, viaje.Id);
+                if (ubiInicialResp is not null)
+                {
+                    await _hubContext.Clients.Group($"viaje_{viaje.Id}").SendAsync("UbicacionChoferActualizada", ubiInicialResp);
+                    if (viaje.IdPasajero > 0)
+                    {
+                        await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("UbicacionChoferActualizada", ubiInicialResp);
+                    }
+                    if (viaje.IdUsuario > 0)
+                    {
+                        await _hubContext.Clients.Group($"prestador_{viaje.IdUsuario}").SendAsync("UbicacionChoferActualizada", ubiInicialResp);
+                    }
+                }
+            }
 
             return Ok(new
             {
@@ -261,7 +305,15 @@ namespace MundoRuta.Server.Controllers
                 });
             }
 
-            UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(v.Id);
+            string normEstado = EstadosViaje.Normalizar(v.Estado);
+            bool viajeConSeguimiento = normEstado == "asignado"
+                || normEstado == "carga-subida"
+                || normEstado == "en-transito"
+                || normEstado == "llegada-destino";
+
+            UbicacionChoferActualizadoDTO? ultimaUbicacion = viajeConSeguimiento
+                ? _ubicacionStore.ObtenerMasReciente(v.Id, v.IdChofer, v.Chofer?.IdUsuario)
+                : null;
 
             var dto = new ViajeDetalladoDTO
             {
@@ -417,22 +469,38 @@ namespace MundoRuta.Server.Controllers
                     Monto = viaje.Monto,
                     Estado = viaje.Estado
                 };
+                int usuarioChoferSel = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
+
                 await _hubContext.Clients.Group($"viaje_{viaje.Id}").SendAsync("ViajeAsignado", asignadoDto);
                 await _hubContext.Clients.Group($"prestador_{ofertaSeleccionada.IdPrestador}").SendAsync("ViajeAsignado", asignadoDto);
                 if (viaje.IdChofer > 0)
                 {
                     await _hubContext.Clients.Group($"chofer_{viaje.IdChofer}").SendAsync("ViajeAsignado", asignadoDto);
                 }
+                if (usuarioChoferSel > 0 && usuarioChoferSel != viaje.IdChofer)
+                {
+                    await _hubContext.Clients.Group($"chofer_{usuarioChoferSel}").SendAsync("ViajeAsignado", asignadoDto);
+                }
                 if (viaje.IdPasajero > 0)
                 {
                     await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("ViajeAsignado", asignadoDto);
                 }
 
+                UbicacionChoferActualizadoDTO? ubiInicialChofer = _ubicacionStore.ObtenerPorChofer(viaje.IdChofer, usuarioChoferSel, viaje.Id);
+                if (ubiInicialChofer is not null)
+                {
+                    await _hubContext.Clients.Group($"viaje_{viaje.Id}").SendAsync("UbicacionChoferActualizada", ubiInicialChofer);
+                    if (viaje.IdPasajero > 0)
+                    {
+                        await _hubContext.Clients.Group($"pasajero_{viaje.IdPasajero}").SendAsync("UbicacionChoferActualizada", ubiInicialChofer);
+                    }
+                    await _hubContext.Clients.Group($"prestador_{ofertaSeleccionada.IdPrestador}").SendAsync("UbicacionChoferActualizada", ubiInicialChofer);
+                }
+
                 string textoAsignado = $"Viaje #MR-{viaje.Id} confirmado/asignado";
                 await _notificador.CrearYEmitirAsync(
-                                       ofertaSeleccionada.IdPrestador, "Viaje confirmado", textoAsignado, "VIAJE", $"/viajes/{viaje.Id}");
+                    ofertaSeleccionada.IdPrestador, "Viaje confirmado", textoAsignado, "VIAJE", "/prestador/viajes");
 
-                int usuarioChoferSel = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
                 await _notificador.CrearYEmitirAsync(
                     usuarioChoferSel, "Viaje asignado", textoAsignado, "VIAJE", $"/chofer/viaje-activo/{viaje.Id}");
 
@@ -451,10 +519,9 @@ namespace MundoRuta.Server.Controllers
 
             var chofer = await _context.Choferes
                 .AsNoTracking()
-                .Include(c => c.Usuario)
                 .FirstOrDefaultAsync(c => c.Id == idChofer.Value);
 
-            return chofer?.Usuario?.Id ?? 0;
+            return chofer?.IdUsuario ?? 0;
         }
 
 

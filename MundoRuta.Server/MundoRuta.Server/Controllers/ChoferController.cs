@@ -37,12 +37,14 @@ namespace MundoRuta.Server.Controllers
             return await _context.Choferes
                 .Include(c => c.Prestador)
                 .Include(c => c.Usuario)
-                .FirstOrDefaultAsync(c => c.Id == id || c.IdUsuario == id);
+                .Where(c => c.IdUsuario == id || c.Id == id)
+                .OrderByDescending(c => c.IdUsuario == id)
+                .FirstOrDefaultAsync();
         }
 
-        // GET {choferId}/viaje-activo: devuelve el viaje actual en curso
+        // GET {choferId}/viaje-activo: devuelve el viaje actual en curso (o el viajeId indicado si pertenece al chofer)
         [HttpGet("{choferId}/viaje-activo")]
-        public async Task<ActionResult<ViajeChoferDTO>> GetViajeActivo(int choferId)
+        public async Task<ActionResult<ViajeChoferDTO>> GetViajeActivo(int choferId, [FromQuery] int? viajeId = null)
         {
             Chofer? chofer = await ResolverChoferAsync(choferId);
             if (chofer == null)
@@ -52,10 +54,21 @@ namespace MundoRuta.Server.Controllers
 
             string[] estadosActivos = EstadosViaje.Activos;
 
-            var viaje = await _context.Viajes
+            Viaje? viaje = null;
+            if (viajeId.HasValue && viajeId.Value > 0)
+            {
+                viaje = await _context.Viajes
+                    .Include(v => v.Pasajero)
+                    .Include(v => v.Usuario)
+                    .FirstOrDefaultAsync(v => v.Id == viajeId.Value && v.IdChofer == chofer.Id);
+            }
+
+            viaje ??= await _context.Viajes
                 .Include(v => v.Pasajero)
                 .Include(v => v.Usuario)
-                .FirstOrDefaultAsync(v => v.IdChofer == chofer.Id && estadosActivos.Contains(v.Estado));
+                .Where(v => v.IdChofer == chofer.Id && estadosActivos.Contains(v.Estado))
+                .OrderByDescending(v => v.Id)
+                .FirstOrDefaultAsync();
 
             if (viaje == null)
             {
@@ -323,20 +336,69 @@ namespace MundoRuta.Server.Controllers
 
         // GET api/chofer/viajes/{viajeId}/ubicacion: devuelve la última posición GPS reportada para el viaje
         [HttpGet("viajes/{viajeId:int}/ubicacion")]
-        public ActionResult<UbicacionChoferActualizadoDTO> ObtenerUbicacionViaje(int viajeId)
+        public async Task<ActionResult<UbicacionChoferActualizadoDTO>> ObtenerUbicacionViaje(int viajeId)
         {
             if (viajeId <= 0)
             {
                 return BadRequest("Id de viaje inválido.");
             }
 
-            UbicacionChoferActualizadoDTO? ultima = _ubicacionStore.Obtener(viajeId);
+            UbicacionChoferActualizadoDTO? ultima = null;
+
+            var infoViaje = await _context.Viajes
+                .AsNoTracking()
+                .Include(v => v.Chofer)
+                .Where(v => v.Id == viajeId)
+                .Select(v => new
+                {
+                    v.Estado,
+                    v.IdChofer,
+                    IdUsuarioChofer = v.Chofer != null ? v.Chofer.IdUsuario : 0
+                })
+                .FirstOrDefaultAsync();
+
+            if (infoViaje is not null)
+            {
+                string norm = EstadosViaje.Normalizar(infoViaje.Estado);
+                if (norm == "asignado" || norm == "carga-subida" || norm == "en-transito" || norm == "llegada-destino")
+                {
+                    ultima = _ubicacionStore.ObtenerMasReciente(viajeId, infoViaje.IdChofer, infoViaje.IdUsuarioChofer);
+                }
+            }
+            else
+            {
+                ultima = _ubicacionStore.Obtener(viajeId);
+            }
+
             if (ultima is null)
             {
                 return NoContent();
             }
 
             return Ok(ultima);
+        }
+
+        // PUT api/chofer/ubicacion: actualiza la ubicación del chofer y la difunde a sus viajes activos
+        [HttpPut("ubicacion")]
+        public async Task<IActionResult> ActualizarUbicacionChofer([FromBody] UbicacionGpsDTO dto)
+        {
+            if (dto is null || !dto.IdChofer.HasValue || dto.IdChofer.Value <= 0 || !_ubicacionStore.EsCoordenadaValida(dto.Latitud, dto.Longitud))
+            {
+                return BadRequest("Datos de ubicación inválidos.");
+            }
+
+            Chofer? chofer = await ResolverChoferAsync(dto.IdChofer.Value);
+            int? idChoferEntidad = chofer?.Id ?? dto.IdChofer;
+            int? idUsuarioChofer = chofer?.IdUsuario;
+
+            UbicacionChoferActualizadoDTO evento = _ubicacionStore.Guardar(
+                dto,
+                idChoferEntidad,
+                idUsuarioChofer);
+
+            await DifundirUbicacionAViajesActivosAsync(dto, evento, idChoferEntidad, idUsuarioChofer);
+
+            return Ok(evento);
         }
 
         // PUT api/chofer/viajes/{viajeId}/ubicacion: actualiza y difunde la posición GPS del chofer
@@ -349,46 +411,135 @@ namespace MundoRuta.Server.Controllers
             }
 
             dto.IdViaje = viajeId;
-            UbicacionChoferActualizadoDTO evento = _ubicacionStore.Guardar(dto);
 
-            if (!_ubicacionStore.TryObtenerParticipantes(viajeId, out int idPasajero, out int idPrestador))
-            {
-                var participantes = await _context.Viajes
-                    .AsNoTracking()
-                    .Where(v => v.Id == viajeId)
-                    .Select(v => new { v.IdPasajero, v.IdUsuario })
-                    .FirstOrDefaultAsync();
+            int? idChoferEntidad = null;
+            int? idUsuarioChofer = null;
 
-                if (participantes is not null)
+            var viajeInfo = await _context.Viajes
+                .AsNoTracking()
+                .Include(v => v.Chofer)
+                .Where(v => v.Id == viajeId)
+                .Select(v => new
                 {
-                    idPasajero = participantes.IdPasajero;
-                    idPrestador = participantes.IdUsuario;
-                    _ubicacionStore.GuardarParticipantes(viajeId, idPasajero, idPrestador);
+                    v.IdChofer,
+                    IdUsuarioChofer = v.Chofer != null ? v.Chofer.IdUsuario : 0,
+                    v.IdPasajero,
+                    v.IdUsuario
+                })
+                .FirstOrDefaultAsync();
+
+            if (viajeInfo is not null)
+            {
+                if (viajeInfo.IdChofer.HasValue && viajeInfo.IdChofer.Value > 0)
+                {
+                    idChoferEntidad = viajeInfo.IdChofer.Value;
+                }
+                if (viajeInfo.IdUsuarioChofer > 0)
+                {
+                    idUsuarioChofer = viajeInfo.IdUsuarioChofer;
+                }
+                _ubicacionStore.GuardarParticipantes(viajeId, viajeInfo.IdPasajero, viajeInfo.IdUsuario);
+            }
+
+            if (!idChoferEntidad.HasValue && dto.IdChofer.HasValue && dto.IdChofer.Value > 0)
+            {
+                Chofer? chofer = await ResolverChoferAsync(dto.IdChofer.Value);
+                if (chofer is not null)
+                {
+                    idChoferEntidad = chofer.Id;
+                    idUsuarioChofer = chofer.IdUsuario;
+                }
+                else
+                {
+                    idChoferEntidad = dto.IdChofer.Value;
                 }
             }
 
-            await _hubContext.Clients.Group($"viaje_{viajeId}").SendAsync("UbicacionChoferActualizada", evento);
+            UbicacionChoferActualizadoDTO evento = _ubicacionStore.Guardar(dto, idChoferEntidad, idUsuarioChofer);
 
-            if (idPasajero > 0)
-            {
-                await _hubContext.Clients.Group($"pasajero_{idPasajero}").SendAsync("UbicacionChoferActualizada", evento);
-            }
-
-            if (idPrestador > 0)
-            {
-                await _hubContext.Clients.Group($"prestador_{idPrestador}").SendAsync("UbicacionChoferActualizada", evento);
-            }
+            await DifundirUbicacionAViajesActivosAsync(dto, evento, idChoferEntidad, idUsuarioChofer);
 
             return Ok(evento);
+        }
+
+        private async Task DifundirUbicacionAViajesActivosAsync(
+            UbicacionGpsDTO dto,
+            UbicacionChoferActualizadoDTO eventoBase,
+            int? idChoferEntidad,
+            int? idUsuarioChofer)
+        {
+            var viajesDestino = new Dictionary<int, (int IdPasajero, int IdPrestador)>();
+
+            if (dto.IdViaje > 0)
+            {
+                _ubicacionStore.TryObtenerParticipantes(dto.IdViaje, out int idPasajero, out int idPrestador);
+                viajesDestino[dto.IdViaje] = (idPasajero, idPrestador);
+            }
+
+            if (idChoferEntidad.HasValue && idChoferEntidad.Value > 0)
+            {
+                string[] estadosActivos = EstadosViaje.Activos;
+                var activosChofer = await _context.Viajes
+                    .AsNoTracking()
+                    .Where(v => v.IdChofer == idChoferEntidad.Value && estadosActivos.Contains(v.Estado))
+                    .Select(v => new { v.Id, v.IdPasajero, v.IdUsuario })
+                    .ToListAsync();
+
+                foreach (var activo in activosChofer)
+                {
+                    _ubicacionStore.GuardarParticipantes(activo.Id, activo.IdPasajero, activo.IdUsuario);
+                    viajesDestino[activo.Id] = (activo.IdPasajero, activo.IdUsuario);
+                }
+            }
+
+            foreach (KeyValuePair<int, (int IdPasajero, int IdPrestador)> destino in viajesDestino)
+            {
+                int idViajeObjetivo = destino.Key;
+                int idPasajeroObjetivo = destino.Value.IdPasajero;
+                int idPrestadorObjetivo = destino.Value.IdPrestador;
+
+                UbicacionChoferActualizadoDTO eventoViaje;
+                if (idViajeObjetivo == dto.IdViaje)
+                {
+                    eventoViaje = eventoBase;
+                }
+                else
+                {
+                    UbicacionGpsDTO dtoClon = new UbicacionGpsDTO
+                    {
+                        IdViaje = idViajeObjetivo,
+                        IdChofer = idChoferEntidad,
+                        Latitud = dto.Latitud,
+                        Longitud = dto.Longitud,
+                        Rumbo = dto.Rumbo,
+                        VelocidadKmh = dto.VelocidadKmh,
+                        PrecisionMetros = dto.PrecisionMetros,
+                        EsSimulada = dto.EsSimulada,
+                        FechaHora = eventoBase.FechaHora
+                    };
+                    eventoViaje = _ubicacionStore.Guardar(dtoClon, idChoferEntidad, idUsuarioChofer);
+                }
+
+                await _hubContext.Clients.Group($"viaje_{idViajeObjetivo}").SendAsync("UbicacionChoferActualizada", eventoViaje);
+
+                if (idPasajeroObjetivo > 0)
+                {
+                    await _hubContext.Clients.Group($"pasajero_{idPasajeroObjetivo}").SendAsync("UbicacionChoferActualizada", eventoViaje);
+                }
+
+                if (idPrestadorObjetivo > 0)
+                {
+                    await _hubContext.Clients.Group($"prestador_{idPrestadorObjetivo}").SendAsync("UbicacionChoferActualizada", eventoViaje);
+                }
+            }
         }
 
         private async Task NotificarEtapaAsync(Viaje viaje, string texto)
         {
             string titulo = "Estado del viaje";
-            string url = $"/viajes/{viaje.Id}";
 
-            await _notificador.CrearYEmitirAsync(viaje.IdPasajero, titulo, texto, "VIAJE", url);
-            await _notificador.CrearYEmitirAsync(viaje.IdUsuario, titulo, texto, "VIAJE", url);
+            await _notificador.CrearYEmitirAsync(viaje.IdPasajero, titulo, texto, "VIAJE", $"/viajes/{viaje.Id}");
+            await _notificador.CrearYEmitirAsync(viaje.IdUsuario, titulo, texto, "VIAJE", "/prestador/viajes");
         }
 
 

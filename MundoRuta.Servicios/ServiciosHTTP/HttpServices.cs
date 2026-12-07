@@ -21,6 +21,11 @@ namespace MundoRuta.Servicios.ServiciosHTTP
                     return new HttpResp<T>(default, true, response, null);
                 }
 
+                if (response.StatusCode == System.Net.HttpStatusCode.NoContent || response.Content.Headers.ContentLength == 0)
+                {
+                    return new HttpResp<T>(default, false, response, null);
+                }
+
                 T? dato = await response.Content.ReadFromJsonAsync<T>();
                 return new HttpResp<T>(dato, false, response, null);
             }

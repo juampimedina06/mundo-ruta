@@ -29,6 +29,29 @@
             {
                 <a class="mr-navbar__link" href="/#como-funciona" @onclick="CerrarMenu">Nosotros</a>
             }
+
+            <div class="mr-navbar__mobile-account">
+                @if (Sesion.EstaLogueado)
+                {
+                    <div class="mr-navbar__mobile-user">
+                        <div class="mr-navbar__user-avatar">
+                            <span class="material-symbols-outlined mr-navbar__user-icon">person</span>
+                        </div>
+                        <div class="mr-navbar__mobile-user-meta">
+                            <span class="mr-navbar__user-name">@Sesion.Nombre</span>
+                            <span class="mr-navbar__user-role">@Sesion.Rol</span>
+                        </div>
+                    </div>
+                    <button type="button" class="mr-navbar__mobile-logout" @onclick="CerrarSesion">
+                        Cerrar sesión
+                    </button>
+                }
+                else
+                {
+                    <a class="mr-navbar__mobile-login" href="@ObtenerLoginUrl()" @onclick="CerrarMenu">Iniciar sesión</a>
+                    <a class="mr-navbar__mobile-register" href="@ObtenerRegistroUrl()" @onclick="CerrarMenu">Registrarse</a>
+                }
+            </div>
         </nav>
 
         <div class="mr-navbar__acciones">

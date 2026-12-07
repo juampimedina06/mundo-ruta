@@ -1345,6 +1345,8 @@
 
         await ConfigurarTiempoRealAsync();
 
+        await ConsultarUbicacionActualAsync();
+
         IniciarRefrescoGpsRespaldo();
 
     }
@@ -2106,6 +2108,8 @@
 
             await CargarViajeAsync(mostrarCargando: false);
 
+            await ConsultarUbicacionActualAsync();
+
         });
 
     }
@@ -2131,6 +2135,8 @@
         {
 
             await CargarViajeAsync(mostrarCargando: false);
+
+            await ConsultarUbicacionActualAsync();
 
         });
 
@@ -2273,17 +2279,18 @@
         DetenerRefrescoGpsRespaldo();
 
         CancellationTokenSource cts = new CancellationTokenSource();
+        CancellationToken token = cts.Token;
         _refrescoGps = cts;
 
         _ = Task.Run(async () =>
         {
-            using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
-
             try
             {
-                while (await timer.WaitForNextTickAsync(cts.Token))
+                while (!token.IsCancellationRequested)
                 {
-                    if (_viaje is null || ViajeId <= 0)
+                    await Task.Delay(TimeSpan.FromSeconds(4), token);
+
+                    if (token.IsCancellationRequested || _viaje is null || ViajeId <= 0)
                     {
                         continue;
                     }
@@ -2297,6 +2304,12 @@
                 }
             }
             catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch
             {
             }
         });

@@ -7,7 +7,7 @@ namespace MundoRuta.Servicios.Chofer
 {
     public interface IChoferServicio
     {
-        Task<HttpResp<ViajeChoferDTO>> ObtenerViajeActivoAsync(int choferId);
+        Task<HttpResp<ViajeChoferDTO>> ObtenerViajeActivoAsync(int choferId, int? viajeId = null);
 
         Task<HttpResp<object>> AvanzarEstadoViajeAsync(int viajeId);
 

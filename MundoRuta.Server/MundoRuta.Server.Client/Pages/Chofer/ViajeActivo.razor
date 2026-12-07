@@ -92,7 +92,7 @@
                             <!-- Mapa Nocturno Real (Leaflet) -->
                             <div id="@_mapElementId" class="cn-leaflet-host" aria-label="Mapa de navegación en vivo del viaje"></div>
 
-                            <!-- Telemetría inferior del mapa + Simulador GPS -->
+                            <!-- Telemetría inferior del mapa -->
                             <div class="cn-nav-bottom-pills">
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
                                     <div class="cn-nav-tele-pill">
@@ -115,41 +115,6 @@
                                             <span>GPS @CalculadorRutaGps.FormatearUltimaSenal(_ultimaEmisionGps)</span>
                                         </div>
                                     }
-                                </div>
-
-                                <div class="d-flex align-items-center gap-2">
-                                    @if (!ViajeTerminadoOCancelado)
-                                    {
-                                        <button type="button"
-                                                class="cn-btn @(_simulandoRuta ? "cn-btn--amber" : "cn-btn--primary")"
-                                                style="padding: 0.4rem 0.75rem; min-height: 34px; font-size: 12px;"
-                                                title="Modo Simulación / Fallback en ruta para probar GPS sin dispositivo físico"
-                                                @onclick="AlternarSimulacionRutaAsync">
-                                            <span class="material-symbols-outlined" style="font-size: 16px;">@(_simulandoRuta ? "stop_circle" : "play_arrow")</span>
-                                            <span>@(_simulandoRuta ? "Detener simulación" : (_estadoGpsHud == EstadoGpsHud.PermisoRequerido ? "Usar GPS Simulado" : "Simular avance GPS"))</span>
-                                        </button>
-                                    }
-                                    <button type="button"
-                                            class="cn-icon-btn"
-                                            style="width: 34px; height: 34px;"
-                                            title="Acercar mapa"
-                                            @onclick="AcercarMapaAsync">
-                                        <span class="material-symbols-outlined" style="font-size: 17px;">add</span>
-                                    </button>
-                                    <button type="button"
-                                            class="cn-icon-btn"
-                                            style="width: 34px; height: 34px;"
-                                            title="Alejar mapa"
-                                            @onclick="AlejarMapaAsync">
-                                        <span class="material-symbols-outlined" style="font-size: 17px;">remove</span>
-                                    </button>
-                                    <button type="button"
-                                            class="cn-icon-btn"
-                                            style="width: 34px; height: 34px;"
-                                            title="Centrar en vehículo"
-                                            @onclick="CentrarEnVehiculoAsync">
-                                        <span class="material-symbols-outlined" style="font-size: 17px; color: var(--cn-secondary);">my_location</span>
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -553,6 +518,8 @@
     private bool _simulandoRuta;
 
     private bool _cargando = true;
+    private bool _sesionCargada;
+    private int _viajeCargadoId;
     private bool _procesandoAccion;
     private bool _enviandoMensaje;
     private string? _errorGeneral;
@@ -632,8 +599,40 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Sesion.CambioSesion += AlCambiarSesion;
         ViajeHubService.EstadoViajeActualizado += OnEstadoViajeActualizado;
         ViajeHubService.NuevoMensajeChat += OnNuevoMensajeChat;
+        await IntentarCargarInicialAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_sesionCargada && ViajeId > 0 && _viajeCargadoId != ViajeId)
+        {
+            _viajeCargadoId = ViajeId;
+            await CargarDatosAsync();
+            await UnirseAlHubViajeAsync();
+        }
+    }
+
+    private void AlCambiarSesion()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await IntentarCargarInicialAsync();
+            StateHasChanged();
+        });
+    }
+
+    private async Task IntentarCargarInicialAsync()
+    {
+        if (_sesionCargada || !Sesion.Restaurada || Sesion.Id <= 0)
+        {
+            return;
+        }
+
+        _sesionCargada = true;
+        _viajeCargadoId = ViajeId;
         await CargarDatosAsync();
         await UnirseAlHubViajeAsync();
     }
@@ -650,19 +649,16 @@
             await InicializarMapaAsync();
         }
 
-        if (_mapaInicializado)
+        if (ViajeTerminadoOCancelado)
         {
-            if (ViajeTerminadoOCancelado)
+            if (_gpsIniciado || _simulandoRuta)
             {
-                if (_gpsIniciado || _simulandoRuta)
-                {
-                    await DetenerTransmisionGpsAsync();
-                }
+                await DetenerTransmisionGpsAsync();
             }
-            else if (DebeTransmitirGps && !_gpsIniciado && !_simulandoRuta)
-            {
-                await IniciarTransmisionGpsRealAsync();
-            }
+        }
+        else if (DebeTransmitirGps && !_gpsIniciado && !_simulandoRuta)
+        {
+            await IniciarTransmisionGpsRealAsync();
         }
     }
 
@@ -895,63 +891,6 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task AlternarSimulacionRutaAsync()
-    {
-        if (_viaje is null || ViajeTerminadoOCancelado)
-        {
-            return;
-        }
-
-        if (_simulandoRuta)
-        {
-            _simulandoRuta = false;
-            try
-            {
-                await JS.InvokeVoidAsync("gpsTracker.detenerSimulacion", _gpsClave);
-            }
-            catch
-            {
-            }
-
-            if (DebeTransmitirGps)
-            {
-                _gpsIniciado = false;
-                await IniciarTransmisionGpsRealAsync();
-            }
-            else
-            {
-                _estadoGpsHud = EstadoGpsHud.Detenido;
-                StateHasChanged();
-            }
-
-            return;
-        }
-
-        _dotNetRef ??= DotNetObjectReference.Create(this);
-        _simulandoRuta = true;
-        _gpsIniciado = false;
-        _estadoGpsHud = EstadoGpsHud.Simulado;
-
-        try
-        {
-            await JS.InvokeAsync<bool>(
-                "gpsTracker.iniciarSimulacion",
-                _gpsClave,
-                _latOrigen,
-                _lonOrigen,
-                _latDestino,
-                _lonDestino,
-                3500,
-                _dotNetRef);
-        }
-        catch
-        {
-            _simulandoRuta = false;
-        }
-
-        StateHasChanged();
-    }
-
     private void RecalcularMetricas()
     {
         _metricasRuta = CalculadorRutaGps.CalcularMetricas(
@@ -965,54 +904,6 @@
             _ultimaEmisionGps);
     }
 
-    private async Task CentrarEnVehiculoAsync()
-    {
-        if (!_mapaInicializado)
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("mundoRutaMapa.centrarEnCamion", _mapElementId);
-        }
-        catch
-        {
-        }
-    }
-
-    private async Task AcercarMapaAsync()
-    {
-        if (!_mapaInicializado)
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("mundoRutaMapa.acercar", _mapElementId);
-        }
-        catch
-        {
-        }
-    }
-
-    private async Task AlejarMapaAsync()
-    {
-        if (!_mapaInicializado)
-        {
-            return;
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("mundoRutaMapa.alejar", _mapElementId);
-        }
-        catch
-        {
-        }
-    }
-
     private async Task CargarDatosAsync(bool mostrarCargando = true)
     {
         if (mostrarCargando)
@@ -1022,7 +913,8 @@
         _errorGeneral = null;
         try
         {
-            var resp = await ChoferServicio.ObtenerViajeActivoAsync(Sesion.Id);
+            int? viajeSolicitado = ViajeId > 0 ? ViajeId : null;
+            var resp = await ChoferServicio.ObtenerViajeActivoAsync(Sesion.Id, viajeSolicitado);
             if (resp.Error || resp.Respuesta == null)
             {
                 _errorGeneral = "No se pudo cargar la hoja de ruta o el viaje ya no está activo.";
@@ -1309,6 +1201,7 @@
         _gpsIniciado = false;
         _simulandoRuta = false;
 
+        Sesion.CambioSesion -= AlCambiarSesion;
         ViajeHubService.EstadoViajeActualizado -= OnEstadoViajeActualizado;
         ViajeHubService.NuevoMensajeChat -= OnNuevoMensajeChat;
 

@@ -256,7 +256,7 @@ public class PrestadorController : ControllerBase
                 "Nueva oferta recibida",
                 $"Nueva oferta recibida para tu viaje #MR-{id}",
                 "OFERTA",
-                $"/viajes/{id}");
+                $"/viajes/{id}/propuestas");
 
             return Ok(new { mensaje = "Oferta registrada", idOferta = oferta.Id });
         }
@@ -341,7 +341,7 @@ public class PrestadorController : ControllerBase
             "Nueva oferta recibida",
             $"Nueva oferta recibida para tu viaje #MR-{id}",
             "OFERTA",
-            $"/viajes/{id}");
+            $"/viajes/{id}/propuestas");
 
         return Ok(new { mensaje = "Contraoferta enviada al pasajero", idOferta = oferta2.Id });
     }
@@ -623,7 +623,15 @@ public class PrestadorController : ControllerBase
 
     private ViajeDetalladoDTO CrearDetalleDTO(Viaje viaje)
     {
-        UbicacionChoferActualizadoDTO? ultimaUbicacion = _ubicacionStore.Obtener(viaje.Id);
+        string normEstado = EstadosViaje.Normalizar(viaje.Estado);
+        bool viajeConSeguimiento = normEstado == "asignado"
+            || normEstado == "carga-subida"
+            || normEstado == "en-transito"
+            || normEstado == "llegada-destino";
+
+        UbicacionChoferActualizadoDTO? ultimaUbicacion = viajeConSeguimiento
+            ? _ubicacionStore.ObtenerMasReciente(viaje.Id, viaje.IdChofer, viaje.Chofer?.IdUsuario)
+            : null;
 
         return new ViajeDetalladoDTO
         {

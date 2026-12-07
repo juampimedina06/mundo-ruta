@@ -42,7 +42,7 @@
 
     private void AlRecibirNotificacion(NotificacionDTO notificacion)
     {
-        string? url = NormalizarUrl(notificacion.UrlAccion);
+        string? url = ResolutorRutaNotificacion.Resolver(notificacion.UrlAccion, Sesion.Rol);
         _ = AgregarAsync("notificacion-" + notificacion.Id, notificacion.Titulo, notificacion.Mensaje, "notifications", url);
     }
 
@@ -128,17 +128,6 @@
         _ = CerrarAsync(toast);
     }
 
-    private static string? NormalizarUrl(string? url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return null;
-        }
-
-        string destino = url.Trim();
-        return destino.StartsWith('/') ? destino : "/" + destino;
-    }
-
     private string? ObtenerUrlChat(int idViaje)
     {
         if (idViaje <= 0)
@@ -146,9 +135,17 @@
             return null;
         }
 
-        return Sesion.TieneRol(Roles.Chofer)
-            ? "/chofer/viaje-activo/" + idViaje
-            : "/viajes/" + idViaje;
+        if (Sesion.TieneRol(Roles.Chofer))
+        {
+            return "/chofer/viaje-activo/" + idViaje;
+        }
+
+        if (Sesion.TieneRol(Roles.Prestador))
+        {
+            return "/prestador/viajes";
+        }
+
+        return "/viajes/" + idViaje;
     }
 
     public ValueTask DisposeAsync()

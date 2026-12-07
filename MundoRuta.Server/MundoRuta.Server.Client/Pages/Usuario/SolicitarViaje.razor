@@ -9,6 +9,7 @@
 @inject IHttpServices Http
 @inject SesionEstado Sesion
 @inject NavigationManager Navegacion
+@inject IJSRuntime JS
 
 <PageTitle>Solicitar Viaje | Mundo Ruta</PageTitle>
 
@@ -73,19 +74,48 @@
 
                             <div class="mr-grid-2">
                                 <div class="mr-form-group">
-                                    <label class="mr-form-label" for="origen">Punto de Origen</label>
-                                    <div class="mr-input-wrapper">
-                                        <span class="material-symbols-outlined mr-input-icon">location_on</span>
-                                        <InputText id="origen" class="mr-input" placeholder="Ingresa punto de origen" @bind-Value="_modelo.Origen" />
+                                    <div class="mr-label-row">
+                                        <label class="mr-form-label" for="origen">Punto de Origen</label>
+                                        <button type="button"
+                                                class="mr-gps-origin-btn"
+                                                disabled="@_obteniendoUbicacion"
+                                                @onclick="UsarUbicacionActualAsync">
+                                            @if (_obteniendoUbicacion)
+                                            {
+                                                <span class="mr-gps-origin-spinner" aria-hidden="true"></span>
+                                                <span>Ubicando...</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="material-symbols-outlined">my_location</span>
+                                                <span>Usar mi ubicación</span>
+                                            }
+                                        </button>
                                     </div>
+                                    <AutocompleteDireccion InputId="origen"
+                                                           Placeholder="Escribí calle y altura (ej. Av. Colón 1450, Córdoba)"
+                                                           Icono="location_on"
+                                                           @bind-Value="_modelo.Origen"
+                                                           @bind-Verificada="_origenVerificado" />
+                                    @if (!string.IsNullOrWhiteSpace(_errorUbicacionActual))
+                                    {
+                                        <div class="mr-gps-origin-error">
+                                            <span class="material-symbols-outlined">warning</span>
+                                            <span>@_errorUbicacionActual</span>
+                                        </div>
+                                    }
                                 </div>
 
                                 <div class="mr-form-group">
-                                    <label class="mr-form-label" for="destino">Punto de Destino</label>
-                                    <div class="mr-input-wrapper">
-                                        <span class="material-symbols-outlined mr-input-icon mr-icon-destination">flag</span>
-                                        <InputText id="destino" class="mr-input" placeholder="Ingresa punto de destino" @bind-Value="_modelo.Destino" />
+                                    <div class="mr-label-row">
+                                        <label class="mr-form-label" for="destino">Punto de Destino</label>
                                     </div>
+                                    <AutocompleteDireccion InputId="destino"
+                                                           Placeholder="Escribí calle y altura (ej. Av. Rafael Núñez 4200, Córdoba)"
+                                                           Icono="flag"
+                                                           EsDestino="true"
+                                                           @bind-Value="_modelo.Destino"
+                                                           @bind-Verificada="_destinoVerificado" />
                                 </div>
                             </div>
 
@@ -333,6 +363,58 @@
     private bool _esInmediato;
     private bool _mostrarSelectorFechaPersonalizada;
 
+    private bool _origenVerificado;
+    private bool _destinoVerificado;
+    private bool _obteniendoUbicacion;
+    private string? _errorUbicacionActual;
+
+    private async Task UsarUbicacionActualAsync()
+    {
+        if (_obteniendoUbicacion)
+        {
+            return;
+        }
+
+        _obteniendoUbicacion = true;
+        _errorUbicacionActual = null;
+        StateHasChanged();
+
+        try
+        {
+            ResultadoUbicacionActual? resultado = await JS.InvokeAsync<ResultadoUbicacionActual>("mundoRutaMapa.obtenerDireccionActual");
+            if (resultado is not null && resultado.Exito && !string.IsNullOrWhiteSpace(resultado.Texto))
+            {
+                _modelo.Origen = resultado.Texto;
+                _origenVerificado = true;
+                _errorUbicacionActual = null;
+            }
+            else
+            {
+                _errorUbicacionActual = !string.IsNullOrWhiteSpace(resultado?.Error)
+                    ? resultado.Error
+                    : "No pudimos obtener tu ubicación actual.";
+            }
+        }
+        catch
+        {
+            _errorUbicacionActual = "No pudimos acceder a la geolocalización del navegador.";
+        }
+        finally
+        {
+            _obteniendoUbicacion = false;
+            StateHasChanged();
+        }
+    }
+
+    private sealed class ResultadoUbicacionActual
+    {
+        public bool Exito { get; set; }
+        public string Texto { get; set; } = string.Empty;
+        public double Lat { get; set; }
+        public double Lon { get; set; }
+        public string? Error { get; set; }
+    }
+
     private decimal PrecioBase => _modelo.PrecioOfrecido ?? 0m;
     private decimal MontoRecargo => _modelo.LlevaAcompanante ? decimal.Round(PrecioBase * (_porcentajeRecargo / 100m), 2) : 0m;
     private decimal MontoTotalCalculado => PrecioBase + MontoRecargo;
@@ -399,6 +481,9 @@
 
         _modelo.Origen = seleccion.Origen;
         _modelo.Destino = seleccion.Destino;
+        _origenVerificado = true;
+        _destinoVerificado = true;
+        _errorUbicacionActual = null;
         _modelo.DniReceptor = "45833061";
         _modelo.TipoCaja = Random.Shared.Next(2) == 0 ? TipoCajaCubierta : TipoCajaDescubierta;
         _modelo.Fecha = salida.Date;

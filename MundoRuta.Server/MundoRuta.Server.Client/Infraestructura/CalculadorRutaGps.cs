@@ -78,8 +78,18 @@ namespace MundoRuta.Server.Client.Infraestructura
                 distanciaTotalKm = CalcularDistanciaKm(latOrigen!.Value, lonOrigen!.Value, latDestino!.Value, lonDestino!.Value);
             }
 
+            string estadoNorm = MundoRuta.Shared.EstadosViaje.Normalizar(estado);
+            bool yendoAlOrigen = estadoNorm == "asignado";
+
             double? distanciaRestanteKm = null;
-            if (tieneChofer && tieneDestino)
+            if (yendoAlOrigen)
+            {
+                if (tieneChofer && tieneOrigen)
+                {
+                    distanciaRestanteKm = CalcularDistanciaKm(latActual!.Value, lonActual!.Value, latOrigen!.Value, lonOrigen!.Value);
+                }
+            }
+            else if (tieneChofer && tieneDestino)
             {
                 distanciaRestanteKm = CalcularDistanciaKm(latActual!.Value, lonActual!.Value, latDestino!.Value, lonDestino!.Value);
             }
@@ -93,7 +103,7 @@ namespace MundoRuta.Server.Client.Infraestructura
                     distanciaRestanteKm = 0.0;
                 }
             }
-            else if (distanciaRestanteKm.HasValue && distanciaTotalKm.HasValue)
+            else if (!yendoAlOrigen && distanciaRestanteKm.HasValue && distanciaTotalKm.HasValue)
             {
                 if (distanciaTotalKm.Value <= 0.05)
                 {

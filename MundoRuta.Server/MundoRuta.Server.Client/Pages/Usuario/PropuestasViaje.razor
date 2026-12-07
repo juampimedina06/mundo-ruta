@@ -8,6 +8,7 @@
 @inject SesionEstado Sesion
 @inject NavigationManager Navegacion
 @inject IJSRuntime JS
+@inject IHttpServices Http
 
 <PageTitle>Seguimiento del Viaje #@ViajeId | Mundo Ruta</PageTitle>
 
@@ -637,6 +638,7 @@
     private string? _errorCarga;
 
     private CancellationTokenSource? _refrescoChat;
+    private CancellationTokenSource? _refrescoGps;
     private bool _cargado;
 
     private double? _latitudActualChofer;
@@ -812,6 +814,11 @@
         _cargado = true;
         await CargarViajeAsync();
         await ConfigurarTiempoRealAsync();
+        if (_viaje is not null && !EstadosViajeUI.EstaBuscando(_viaje.Estado))
+        {
+            await ConsultarUbicacionActualAsync();
+        }
+        IniciarRefrescoGpsRespaldo();
     }
 
     private void AlCambiarSesion()
@@ -944,6 +951,7 @@
         {
             _mensajeExito = $"Viaje contratado con {oferta.NombrePrestador}.";
             await CargarViajeAsync();
+            await ConsultarUbicacionActualAsync();
         }
 
         _procesando = false;
@@ -1223,6 +1231,7 @@
         _ = InvokeAsync(async () =>
         {
             await CargarViajeAsync(mostrarCargando: false);
+            await ConsultarUbicacionActualAsync();
         });
     }
 
@@ -1236,6 +1245,7 @@
         _ = InvokeAsync(async () =>
         {
             await CargarViajeAsync(mostrarCargando: false);
+            await ConsultarUbicacionActualAsync();
         });
     }
 
@@ -1313,10 +1323,93 @@
         return texto.Length <= max ? texto : texto.Substring(0, max) + "…";
     }
 
+    private void IniciarRefrescoGpsRespaldo()
+    {
+        DetenerRefrescoGpsRespaldo();
+
+        CancellationTokenSource cts = new CancellationTokenSource();
+        CancellationToken token = cts.Token;
+        _refrescoGps = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(4), token);
+
+                    if (token.IsCancellationRequested || _viaje is null || ViajeId <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (EstadosViajeUI.Termino(_viaje.Estado) || EstadosViajeUI.EstaCancelado(_viaje.Estado))
+                    {
+                        break;
+                    }
+
+                    if (EstadosViajeUI.EstaBuscando(_viaje.Estado))
+                    {
+                        continue;
+                    }
+
+                    await ConsultarUbicacionActualAsync();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch
+            {
+            }
+        });
+    }
+
+    private void DetenerRefrescoGpsRespaldo()
+    {
+        if (_refrescoGps is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _refrescoGps.Cancel();
+            _refrescoGps.Dispose();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _refrescoGps = null;
+        }
+    }
+
+    private async Task ConsultarUbicacionActualAsync()
+    {
+        try
+        {
+            HttpResp<UbicacionChoferActualizadoDTO> resp = await Http.GetAsync<UbicacionChoferActualizadoDTO>($"api/chofer/viajes/{ViajeId}/ubicacion");
+            if (!resp.Error && resp.Respuesta is not null)
+            {
+                AlActualizarUbicacion(resp.Respuesta);
+            }
+        }
+        catch
+        {
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         Sesion.CambioSesion -= AlCambiarSesion;
         DetenerRefrescoChat();
+        DetenerRefrescoGpsRespaldo();
 
         if (_suscripcionesHubActivas)
         {

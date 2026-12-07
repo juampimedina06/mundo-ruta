@@ -1,0 +1,164 @@
+@using MundoRuta.Server.Client.Infraestructura
+@using MundoRuta.Servicios.Realtime
+@using MundoRuta.Servicios.Sesion
+@using MundoRuta.Shared
+@using MundoRuta.Shared.DTO.Realtime
+@implements IAsyncDisposable
+@inject SesionEstado Sesion
+@inject IViajeHubService Hub
+@inject IJSRuntime JS
+
+@code {
+    private readonly string _gpsClave = "mr-chofer-global-" + Guid.NewGuid().ToString("N")[..8];
+    private DotNetObjectReference<ChoferGpsBackground>? _dotNetRef;
+    private bool _gpsActivo;
+    private bool _desechado;
+    private double? _ultimaLat;
+    private double? _ultimaLon;
+
+    private bool DebeTransmitir =>
+        !_desechado
+        && Sesion.Restaurada
+        && Sesion.EstaLogueado
+        && Sesion.Id > 0
+        && Sesion.TieneRol(Roles.Chofer);
+
+    protected override void OnInitialized()
+    {
+        Sesion.CambioSesion += AlCambiarSesion;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await SincronizarEstadoGpsAsync();
+    }
+
+    private void AlCambiarSesion()
+    {
+        _ = InvokeAsync(SincronizarEstadoGpsAsync);
+    }
+
+    private async Task SincronizarEstadoGpsAsync()
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        if (DebeTransmitir && !_gpsActivo)
+        {
+            _gpsActivo = true;
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeAsync<bool>("gpsTracker.iniciar", _gpsClave, _dotNetRef, 4000);
+            }
+            catch
+            {
+                _gpsActivo = false;
+            }
+        }
+        else if (!DebeTransmitir && _gpsActivo)
+        {
+            _gpsActivo = false;
+            try
+            {
+                await JS.InvokeVoidAsync("gpsTracker.detener", _gpsClave);
+            }
+            catch
+            {
+            }
+        }
+        else if (DebeTransmitir && CalculadorRutaGps.EsCoordenadaValida(_ultimaLat, _ultimaLon))
+        {
+            await ReportarAsync(_ultimaLat!.Value, _ultimaLon!.Value, null, null, null, false);
+        }
+    }
+
+    [JSInvokable]
+    public async Task NotificarLecturaGps(
+        double latitud,
+        double longitud,
+        double? rumbo,
+        double? velocidad,
+        double? precisionMetros,
+        bool esSimulada)
+    {
+        if (!DebeTransmitir || !CalculadorRutaGps.EsCoordenadaValida(latitud, longitud))
+        {
+            return;
+        }
+
+        _ultimaLat = latitud;
+        _ultimaLon = longitud;
+
+        await ReportarAsync(latitud, longitud, rumbo, velocidad, precisionMetros, esSimulada);
+    }
+
+    [JSInvokable]
+    public Task NotificarEstadoErrorGps(string codigo, string mensaje)
+    {
+        return Task.CompletedTask;
+    }
+
+    private async Task ReportarAsync(
+        double latitud,
+        double longitud,
+        double? rumbo,
+        double? velocidad,
+        double? precisionMetros,
+        bool esSimulada)
+    {
+        if (!DebeTransmitir)
+        {
+            return;
+        }
+
+        try
+        {
+            UbicacionGpsDTO dto = new UbicacionGpsDTO
+            {
+                IdViaje = 0,
+                IdChofer = Sesion.Id,
+                Latitud = latitud,
+                Longitud = longitud,
+                Rumbo = rumbo,
+                VelocidadKmh = velocidad,
+                PrecisionMetros = precisionMetros,
+                EsSimulada = esSimulada,
+                FechaHora = DateTime.Now
+            };
+
+            await Hub.ReportarUbicacionAsync(dto);
+        }
+        catch
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        _desechado = true;
+        Sesion.CambioSesion -= AlCambiarSesion;
+
+        if (_gpsActivo)
+        {
+            _gpsActivo = false;
+            try
+            {
+                await JS.InvokeVoidAsync("gpsTracker.detener", _gpsClave);
+            }
+            catch
+            {
+            }
+        }
+
+        _dotNetRef?.Dispose();
+        _dotNetRef = null;
+    }
+}
