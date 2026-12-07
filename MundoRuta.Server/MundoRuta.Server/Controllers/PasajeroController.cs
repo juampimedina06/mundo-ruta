@@ -82,6 +82,7 @@ namespace MundoRuta.Server.Controllers
             await _hubContext.Clients.Group($"viaje_{viaje.Id}")
                 .SendAsync("EstadoViajeActualizado", estadoDto);
 
+            bool tienePrestadorAsignado = false;
             if (viaje.IdUsuario > 0)
             {
                 var prestador = await _context.Usuarios
@@ -90,6 +91,7 @@ namespace MundoRuta.Server.Controllers
 
                 if (prestador != null)
                 {
+                    tienePrestadorAsignado = true;
                     await _hubContext.Clients.Group($"prestador_{viaje.IdUsuario}")
                         .SendAsync("EstadoViajeActualizado", estadoDto);
                 }
@@ -97,15 +99,18 @@ namespace MundoRuta.Server.Controllers
 
             string textoCancelado = $"Viaje #MR-{viaje.Id} cancelado";
 
-            if (viaje.IdUsuario > 0)
+            if (tienePrestadorAsignado)
             {
                 await _notificador.CrearYEmitirAsync(
                     viaje.IdUsuario, "Viaje cancelado", textoCancelado, "VIAJE", "/prestador/viajes");
             }
 
             int usuarioChofer = await ObtenerUsuarioIdChoferAsync(viaje.IdChofer);
-            await _notificador.CrearYEmitirAsync(
-                usuarioChofer, "Viaje cancelado", textoCancelado, "VIAJE", "/chofer/home");
+            if (usuarioChofer > 0)
+            {
+                await _notificador.CrearYEmitirAsync(
+                    usuarioChofer, "Viaje cancelado", textoCancelado, "VIAJE", "/chofer/home");
+            }
 
             return Ok(new { mensaje = "Viaje cancelado con éxito" });
         }
@@ -294,7 +299,7 @@ namespace MundoRuta.Server.Controllers
 
             // 1. EL BLOQUEO QUE PIDE EL TICKET: 
             // Si el viaje está finalizado y todavía no lo calificó, le cortamos el paso.
-            if (v.Estado == "FINALIZADO" && !v.CalificadoPorPasajero)
+            if (EstadosViaje.Normalizar(v.Estado) == "finalizado" && !v.CalificadoPorPasajero)
             {
                 return StatusCode(403, new
                 {
@@ -506,7 +511,7 @@ namespace MundoRuta.Server.Controllers
 
                 return Ok(new { mensaje = "OFERTA SELECCIONADA CORRECTAMENTE", idViaje = viaje.Id, monto = viaje.Monto });
             }
-            catch (Exception ex)
+            catch
             {
                 await transaction.RollbackAsync();
                 return BadRequest("ERROR AL SELECCIONAR LA OFERTA");

@@ -531,6 +531,8 @@
 
     function ajustarVista(instancia, animar) {
         const puntos = [];
+        const fase = obtenerFaseEstado(instancia.estadoTexto);
+
         if (instancia.origenCoords) {
             puntos.push(instancia.origenCoords);
         }
@@ -538,7 +540,16 @@
             puntos.push(instancia.destinoCoords);
         }
         if (instancia.camionCoords) {
-            puntos.push(instancia.camionCoords);
+            // En etapa llegada/finalizado, si el GPS de prueba está muy lejos (>50 km) del destino,
+            // encuadramos la ruta completada Origen -> Destino para evitar que el mapa se aleje a todo el país.
+            const excluirCamionLejano = fase === "finalizado"
+                && instancia.origenCoords
+                && instancia.destinoCoords
+                && distanciaMetros(instancia.camionCoords, instancia.destinoCoords) > 50000;
+
+            if (!excluirCamionLejano) {
+                puntos.push(instancia.camionCoords);
+            }
         }
 
         if (puntos.length >= 2) {

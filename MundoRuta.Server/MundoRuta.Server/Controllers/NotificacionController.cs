@@ -69,7 +69,7 @@ namespace MundoRuta.Server.Controllers
 
             Notificacion notificacion = new Notificacion
             {
-                UsuarioId = viaje.IdUsuario,
+                UsuarioId = viaje.IdPasajero > 0 ? viaje.IdPasajero : viaje.IdUsuario,
                 Titulo = "Viaje asignado",
                 Mensaje = "Un prestador ha aceptado tu viaje",
                 UrlAccion = "/viajes/" + viajeId,
@@ -189,7 +189,10 @@ namespace MundoRuta.Server.Controllers
                 .Select(u => u.Rol)
                 .FirstOrDefaultAsync();
 
-            HashSet<string> grupos = new HashSet<string>();
+            HashSet<string> grupos = new HashSet<string>
+            {
+                "usuario_" + usuarioId.Value
+            };
 
             if (string.Equals(rol, Roles.Usuario, StringComparison.OrdinalIgnoreCase))
             {

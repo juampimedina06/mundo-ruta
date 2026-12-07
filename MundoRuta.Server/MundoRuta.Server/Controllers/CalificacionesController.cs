@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio.Repositorios;
+using MundoRuta.Shared;
 using MundoRuta.Shared.DTO;
 
 namespace MundoRuta.Server.Controllers
@@ -29,8 +30,11 @@ namespace MundoRuta.Server.Controllers
             if (viaje == null)
                 return NotFound("Viaje no encontrado");
 
-            if (viaje.Estado != "FINALIZADO")
+            if (EstadosViaje.Normalizar(viaje.Estado) != "finalizado")
                 return BadRequest("El viaje tiene que estar finalizado para poder calificarlo");
+
+            if (dto.puntaje < 1 || dto.puntaje > 5)
+                return BadRequest("El puntaje debe estar entre 1 y 5.");
 
             // 1. EL BLOQUEO: Evitamos que califiquen dos veces el mismo viaje
             if (viaje.CalificadoPorPasajero)

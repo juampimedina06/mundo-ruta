@@ -120,7 +120,7 @@
                                 @_viaje.Origen (Origen)
                             </span>
                             <span class="sv-progress-center">
-                                @PorcentajeRecorrido% Recorrido Completado (@EstadosViajeUI.EtiquetaSeguimiento(_viaje.Estado))@if (_metricasGps.DistanciaRestanteKm.HasValue){<text> · Restan @CalculadorRutaGps.FormatearDistancia(_metricasGps.DistanciaRestanteKm)</text>}
+                                @PorcentajeRecorrido% Recorrido Completado (@EstadosViajeUI.EtiquetaSeguimiento(_viaje.Estado))@if (!EstadosViajeUI.Termino(_viaje.Estado) && _metricasGps.DistanciaRestanteKm.HasValue){<text> · Restan @CalculadorRutaGps.FormatearDistancia(_metricasGps.DistanciaRestanteKm)</text>}
                             </span>
                             <span class="sv-progress-endpoint">
                                 <span class="material-symbols-outlined sv-icon-16 sv-text-primary-container">location_on</span>
@@ -1344,13 +1344,20 @@
                         continue;
                     }
 
-                    if (EstadosViajeUI.Termino(_viaje.Estado) || EstadosViajeUI.EstaCancelado(_viaje.Estado))
+                    string estadoNormPol = EstadosViaje.Normalizar(_viaje.Estado);
+                    if (estadoNormPol == "finalizado" || EstadosViajeUI.EstaCancelado(_viaje.Estado))
                     {
                         break;
                     }
 
                     if (EstadosViajeUI.EstaBuscando(_viaje.Estado))
                     {
+                        continue;
+                    }
+
+                    if (estadoNormPol == "llegada-destino")
+                    {
+                        await InvokeAsync(() => CargarViajeAsync(mostrarCargando: false));
                         continue;
                     }
 

@@ -46,6 +46,12 @@ namespace MundoRuta.Server.Controllers
         [HttpPost("viajes/{viajeId}/mensajes")]
         public async Task<ActionResult> EnviarMensaje(int viajeId, CrearMensajeDTO dto)
         {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Contenido))
+            {
+                return BadRequest(new { mensaje = "El mensaje no puede estar vacío." });
+            }
+
+            string contenidoLimpio = dto.Contenido.Trim();
             var viaje = await _context.Viajes.FindAsync(viajeId);
             if (viaje == null) return NotFound("Viaje no encontrado.");
 
@@ -55,6 +61,11 @@ namespace MundoRuta.Server.Controllers
                 return BadRequest(new { mensaje = "El chat está deshabilitado. El viaje no se encuentra en curso." });
             }
 
+            if (dto.IdEmisor == viaje.IdPasajero && (!viaje.IdChofer.HasValue || viaje.IdChofer.Value <= 0))
+            {
+                return BadRequest(new { mensaje = "El viaje todavía no tiene chofer asignado." });
+            }
+
             var chat = await _chatRepo.ObtenerPorViajeId(viajeId);
             if (chat == null)
             {
@@ -62,9 +73,6 @@ namespace MundoRuta.Server.Controllers
                 await _chatRepo.CrearChat(nuevoChat);
                 chat = nuevoChat;
             }
-
-            if (dto.IdEmisor == viaje.IdPasajero && viaje.IdChofer == null)
-                throw new InvalidOperationException("El viaje todavía no tiene chofer asignado.");
 
             int idChoferUsuario = 0;
             if (viaje.IdChofer.HasValue && viaje.IdChofer.Value > 0)
@@ -82,7 +90,7 @@ namespace MundoRuta.Server.Controllers
                 IdChat = chat.Id,
                 IdEmisor = dto.IdEmisor,
                 IdDestinatario = idReceptor,
-                Contenido = dto.Contenido,
+                Contenido = contenidoLimpio,
                 EnviadoEn = DateTime.Now
             };
 
@@ -104,7 +112,7 @@ namespace MundoRuta.Server.Controllers
                 .SendAsync("NuevoMensajeChat", evento);
 
             // 2. Persistir y emitir la notificación al receptor
-            string resumen = dto.Contenido.Length > 60 ? dto.Contenido.Substring(0, 60) + "..." : dto.Contenido;
+            string resumen = contenidoLimpio.Length > 60 ? contenidoLimpio.Substring(0, 60) + "..." : contenidoLimpio;
             string urlAccion = dto.IdEmisor == viaje.IdPasajero
                 ? $"/chofer/viaje-activo/{viajeId}"
                 : $"/viajes/{viajeId}";

@@ -4,10 +4,14 @@ using MundoRuta.BD.Datos;
 using MundoRuta.BD.Datos.Entity;
 using MundoRuta.Repositorio;
 using MundoRuta.Repositorio.Repositorios;
+using MundoRuta.Server.Client.Infraestructura;
 using MundoRuta.Server.Client.Pages;
 using MundoRuta.Server.Components;
 using MundoRuta.Server.Servicios;
 using MundoRuta.Servicios.Notificaciones;
+using MundoRuta.Servicios.Realtime;
+using MundoRuta.Servicios.ServiciosHTTP;
+using MundoRuta.Servicios.Sesion;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +58,12 @@ builder.Services.AddScoped<ILiquidacionRepositorio, LiquidacionRepositorio>();
 builder.Services.AddScoped<INotificacionRepositorio, NotificacionRepositorio>();
 builder.Services.AddScoped<INotificacionEmisor, NotificacionEmisor>();
 builder.Services.AddSingleton<IUbicacionViajeStore, UbicacionViajeStore>();
+builder.Services.AddScoped<IHttpServices, HttpServices>();
+builder.Services.AddScoped<SesionEstado>();
+builder.Services.AddScoped<INotificacionServicio, NotificacionServicio>();
+builder.Services.AddScoped<IViajeHubService, ViajeHubService>();
+builder.Services.AddScoped<SesionPersistencia>();
+builder.Services.AddScoped<GrupoRolHubCoordinador>();
 #endregion
 
 

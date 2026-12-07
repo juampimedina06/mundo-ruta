@@ -98,10 +98,7 @@ namespace MundoRuta.Server.Client.Infraestructura
             if (EstadosViajeUI.Termino(estado))
             {
                 progreso = 100;
-                if (distanciaRestanteKm.HasValue && distanciaRestanteKm.Value < 0.25)
-                {
-                    distanciaRestanteKm = 0.0;
-                }
+                distanciaRestanteKm = 0.0;
             }
             else if (!yendoAlOrigen && distanciaRestanteKm.HasValue && distanciaTotalKm.HasValue)
             {

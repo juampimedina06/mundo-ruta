@@ -29,12 +29,17 @@ namespace MundoRuta.Server.Controllers
 
             var esPrestador = registerDTO.Rol == "Prestador";
 
-            var estadoAsignado = registerDTO.Rol switch
+            string? estadoAsignado = registerDTO.Rol switch
             {
                 "Usuario" => "APROBADO",
                 "Prestador" => "PENDIENTE",
-                _ => throw new ArgumentException("Rol inválido")
+                _ => null
             };
+
+            if (estadoAsignado is null)
+            {
+                return BadRequest("Rol inválido. Solo se permite registrarse como Usuario o Prestador.");
+            }
 
             var nuevoUsuario = new Usuario
             {

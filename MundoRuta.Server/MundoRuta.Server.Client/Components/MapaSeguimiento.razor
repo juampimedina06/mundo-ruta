@@ -50,10 +50,17 @@
                 @(EstaYendoAlOrigen ? "Distancia al punto de origen" : "Distancia restante aprox.")
             </span>
             <span class="mr-mapa-tele-value mr-mapa-tnum">
-                @CalculadorRutaGps.FormatearDistancia(_metricas.DistanciaRestanteKm)
-                @if (!string.IsNullOrWhiteSpace(TiempoEstimadoTexto))
+                @if (EstadosViajeUI.Termino(Estado))
                 {
-                    <span class="mr-mapa-tele-sub">(@TiempoEstimadoTexto)</span>
+                    <span>En destino</span>
+                }
+                else
+                {
+                    @CalculadorRutaGps.FormatearDistancia(_metricas.DistanciaRestanteKm)
+                    @if (!string.IsNullOrWhiteSpace(TiempoEstimadoTexto))
+                    {
+                        <span class="mr-mapa-tele-sub">(@TiempoEstimadoTexto)</span>
+                    }
                 }
             </span>
         </div>

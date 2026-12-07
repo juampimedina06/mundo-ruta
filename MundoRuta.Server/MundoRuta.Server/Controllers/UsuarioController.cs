@@ -29,7 +29,7 @@ namespace MundoRuta.Server.Controllers
                 });
             }
 
-            if (usuario.Estado == "Inactivo")
+            if (string.Equals(usuario.Estado, "INACTIVO", StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(new
                 {
