@@ -63,12 +63,15 @@
                             <span class="cal-score-card__outof">/ 5.0</span>
                         </div>
 
-                        <div class="cal-stars-row">
+                        <div class="cal-stars-row" role="img" aria-label="Promedio @PromedioFormateado de 5 estrellas">
                             @for (int i = 1; i <= 5; i++)
                             {
                                 bool llena = _datos.promedioCalificacion >= i - 0.25;
                                 bool media = !llena && _datos.promedioCalificacion >= i - 0.75;
-                                <span class="material-symbols-outlined cal-star-lg @(llena || media ? "cal-star--filled" : "cal-star--empty")">
+                                string claseEstrella = llena
+                                    ? "cal-star--filled"
+                                    : (media ? "cal-star--half" : "cal-star--empty");
+                                <span class="material-symbols-outlined cal-star-lg @claseEstrella" aria-hidden="true">
                                     @(media ? "star_half" : "star")
                                 </span>
                             }
@@ -115,10 +118,10 @@
                             <div class="cal-breakdown-row">
                                 <div class="cal-breakdown-row__star">
                                     <span>@estrella</span>
-                                    <span class="material-symbols-outlined cal-star-xs cal-star--filled">star</span>
+                                    <span class="material-symbols-outlined cal-star-xs cal-star--filled" aria-hidden="true">star</span>
                                 </div>
-                                <div class="cal-breakdown-row__track">
-                                    <div class="cal-breakdown-row__fill @colorBarra" style="width: @(porc)%;"></div>
+                                <div class="cal-breakdown-row__track" aria-hidden="true">
+                                    <div class="cal-breakdown-row__fill @colorBarra @(cant > 0 ? "cal-breakdown-row__fill--active" : string.Empty)" style="width: @(porc)%;"></div>
                                 </div>
                                 <div class="cal-breakdown-row__stats">
                                     <span class="cal-breakdown-row__pct">@(porc)%</span>
@@ -270,16 +273,16 @@
                         <article class="cal-review-card" @key="item.id">
                             <div class="cal-review-card__head">
                                 <div class="cal-review-card__user">
-                                    <div class="cal-avatar">
+                                    <div class="cal-avatar" aria-hidden="true">
                                         @ObtenerIniciales(item.nombrePasajero)
                                     </div>
-                                    <div>
+                                    <div class="cal-review-card__user-body">
                                         <div class="cal-review-card__name-row">
                                             <h2 class="cal-review-card__name">
                                                 @(string.IsNullOrWhiteSpace(item.nombrePasajero) ? $"Pasajero #{item.usuarioId}" : item.nombrePasajero)
                                             </h2>
                                             <span class="cal-verified-tag">
-                                                <span class="material-symbols-outlined cal-icon-12">verified</span>
+                                                <span class="material-symbols-outlined cal-icon-12" aria-hidden="true">verified</span>
                                                 <span>Cliente #@item.usuarioId</span>
                                             </span>
                                         </div>
@@ -289,19 +292,17 @@
                                             {
                                                 <span class="cal-review-card__trip">#MR-@item.viajeId</span>
                                             }
-                                            @if (!string.IsNullOrWhiteSpace(item.origen) || !string.IsNullOrWhiteSpace(item.destino))
-                                            {
-                                                <span>•</span>
-                                                <span>
-                                                    @(!string.IsNullOrWhiteSpace(item.tipoSolicitud) ? $"{item.tipoSolicitud}: " : string.Empty)@item.origen &rarr; @item.destino
-                                                </span>
-                                            }
                                             @if (item.fechaViaje.HasValue && item.fechaViaje.Value != default)
                                             {
-                                                <span>•</span>
                                                 <span class="cal-review-card__date">
-                                                    <span class="material-symbols-outlined cal-icon-14">calendar_today</span>
-                                                    @item.fechaViaje.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                                    <span class="material-symbols-outlined cal-icon-14" aria-hidden="true">calendar_today</span>
+                                                    <span>@item.fechaViaje.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</span>
+                                                </span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.origen) || !string.IsNullOrWhiteSpace(item.destino))
+                                            {
+                                                <span class="cal-review-card__route">
+                                                    @(!string.IsNullOrWhiteSpace(item.tipoSolicitud) ? $"{item.tipoSolicitud}: " : string.Empty)@item.origen &rarr; @item.destino
                                                 </span>
                                             }
                                         </div>
@@ -309,8 +310,8 @@
                                 </div>
 
                                 <!-- Píldora de Estrellas y Puntaje -->
-                                <div class="cal-score-pill">
-                                    <div class="cal-score-pill__stars">
+                                <div class="cal-score-pill" role="img" aria-label="Puntaje @item.puntaje de 5 estrellas">
+                                    <div class="cal-score-pill__stars" aria-hidden="true">
                                         @for (int s = 1; s <= 5; s++)
                                         {
                                             <span class="material-symbols-outlined cal-star-sm @(s <= item.puntaje ? "cal-star--filled" : "cal-star--empty")">
@@ -326,7 +327,7 @@
                             @if (!string.IsNullOrWhiteSpace(item.nombreChofer) || !string.IsNullOrWhiteSpace(item.vehiculo))
                             {
                                 <div class="cal-driver-pill">
-                                    <span class="material-symbols-outlined cal-icon-18">person</span>
+                                    <span class="material-symbols-outlined cal-icon-16" aria-hidden="true">badge</span>
                                     <span class="cal-driver-pill__label">Chofer asignado:</span>
                                     <span class="cal-driver-pill__name">
                                         @(!string.IsNullOrWhiteSpace(item.nombreChofer) ? item.nombreChofer : "Sin chofer especificado")
@@ -347,9 +348,10 @@
                             }
                             else
                             {
-                                <p class="cal-review-card__comment cal-review-card__comment--empty">
-                                    Calificación registrada sin comentario escrito.
-                                </p>
+                                <div class="cal-review-card__comment cal-review-card__comment--empty">
+                                    <span class="material-symbols-outlined cal-icon-16" aria-hidden="true">chat_bubble_outline</span>
+                                    <span>Calificación registrada sin comentario escrito.</span>
+                                </div>
                             }
                         </article>
                     }
