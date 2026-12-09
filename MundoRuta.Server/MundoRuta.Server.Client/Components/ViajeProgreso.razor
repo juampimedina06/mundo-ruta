@@ -85,6 +85,21 @@ else
     [Parameter]
     public TimeSpan? HoraBase { get; set; }
 
+    [Parameter]
+    public DateTime? FechaProgramada { get; set; }
+
+    [Parameter]
+    public DateTime? FechaHoraReserva { get; set; }
+
+    [Parameter]
+    public DateTime? UltimaActualizacion { get; set; }
+
+    [Parameter]
+    public double? DistanciaRestanteKm { get; set; }
+
+    [Parameter]
+    public double? DistanciaTotalKm { get; set; }
+
     private EtapaViaje? EtapaActual => EstadosViajeUI.ObtenerEtapa(Estado);
 
     private bool EstaCompletada(EtapaViaje etapa)
@@ -129,7 +144,9 @@ else
         string unidad = !string.IsNullOrWhiteSpace(MarcaVehiculo) ? $"con unidad {MarcaVehiculo}" : "con la unidad asignada";
         string origen = !string.IsNullOrWhiteSpace(Origen) ? Origen : "Punto de origen";
         string destino = !string.IsNullOrWhiteSpace(Destino) ? Destino : "Punto de destino";
-        string carga = !string.IsNullOrWhiteSpace(DetalleCarga) ? DetalleCarga : "Verificación de bultos y precintado de seguridad";
+        string carga = !string.IsNullOrWhiteSpace(DetalleCarga)
+            ? DetalleCarga.Trim().TrimEnd('.')
+            : "Verificación de bultos y precintado de seguridad";
 
         return etapa switch
         {
@@ -144,21 +161,146 @@ else
 
     private string HoraEtapa(EtapaViaje etapa, bool esActual)
     {
-        TimeSpan baseHora = HoraBase ?? new TimeSpan(17, 30, 0);
-        int minutosOffset = (int)etapa * 20;
-        TimeSpan calculada = baseHora.Add(TimeSpan.FromMinutes(minutosOffset));
-        string formato = $"{(int)calculada.TotalHours % 24:D2}:{calculada.Minutes:D2} hs";
+        DateTime ahora = DateTime.Now;
+        DateTime? reservaLocal = NormalizarFechaLocal(FechaHoraReserva);
+        DateTime? programada = ObtenerFechaHoraProgramada();
+        bool finalizado = EstadosViajeUI.Termino(Estado);
+
+        if (etapa == EtapaViaje.Buscando)
+        {
+            if (reservaLocal.HasValue)
+            {
+                return esActual
+                    ? $"Publicada {FormatearHora(reservaLocal.Value, ahora)}"
+                    : FormatearHora(reservaLocal.Value, ahora);
+            }
+
+            return esActual ? $"{ahora:HH:mm} hs (Actual)" : "Completado";
+        }
+
+        if (finalizado)
+        {
+            return esActual ? "Finalizado" : "Completado";
+        }
 
         if (esActual)
         {
-            return $"{formato} (Actual)";
+            return $"{ahora:HH:mm} hs (Actual)";
         }
 
         if (EstaCompletada(etapa))
         {
-            return formato;
+            return "Completado";
         }
 
-        return $"{formato} (Est.)";
+        int minutosTrayecto = CalcularMinutosDesdeKm(DistanciaTotalKm) ?? 25;
+        int? minutosRestantes = CalcularMinutosDesdeKm(DistanciaRestanteKm);
+        bool esProgramadoFuturo = programada.HasValue && programada.Value > ahora.AddMinutes(5);
+
+        if (esProgramadoFuturo)
+        {
+            DateTime inicioProgramado = programada!.Value;
+            return etapa switch
+            {
+                EtapaViaje.Asignado => "Pendiente",
+                EtapaViaje.CargaSubida => $"{FormatearHora(inicioProgramado, ahora)} (Programada)",
+                EtapaViaje.EnTransito => $"{FormatearHora(inicioProgramado.AddMinutes(10), ahora)} (Est.)",
+                EtapaViaje.LlegadaDestino => $"{FormatearHora(inicioProgramado.AddMinutes(10 + minutosTrayecto), ahora)} (Est.)",
+                _ => "Pendiente"
+            };
+        }
+
+        EtapaViaje actual = EtapaActual ?? EtapaViaje.Buscando;
+        DateTime estimada = EstimarHoraDesdeAhora(etapa, actual, ahora, minutosTrayecto, minutosRestantes);
+        return $"{FormatearHora(estimada, ahora)} (Est.)";
+    }
+
+    private static DateTime EstimarHoraDesdeAhora(
+        EtapaViaje destino,
+        EtapaViaje actual,
+        DateTime ahora,
+        int minutosTrayecto,
+        int? minutosRestantes)
+    {
+        DateTime tAsignado = actual >= EtapaViaje.Asignado ? ahora : ahora.AddMinutes(10);
+
+        DateTime tCargaSubida;
+        if (actual >= EtapaViaje.CargaSubida)
+        {
+            tCargaSubida = ahora;
+        }
+        else if (actual == EtapaViaje.Asignado && minutosRestantes.HasValue)
+        {
+            tCargaSubida = ahora.AddMinutes(minutosRestantes.Value);
+        }
+        else
+        {
+            tCargaSubida = tAsignado.AddMinutes(15);
+        }
+
+        DateTime tEnTransito = actual >= EtapaViaje.EnTransito ? ahora : tCargaSubida.AddMinutes(10);
+
+        DateTime tLlegada;
+        if (actual == EtapaViaje.EnTransito && minutosRestantes.HasValue)
+        {
+            tLlegada = ahora.AddMinutes(minutosRestantes.Value);
+        }
+        else if (actual == EtapaViaje.CargaSubida && minutosRestantes.HasValue)
+        {
+            tLlegada = tEnTransito.AddMinutes(minutosRestantes.Value);
+        }
+        else
+        {
+            tLlegada = tEnTransito.AddMinutes(minutosTrayecto);
+        }
+
+        return destino switch
+        {
+            EtapaViaje.Asignado => tAsignado,
+            EtapaViaje.CargaSubida => tCargaSubida,
+            EtapaViaje.EnTransito => tEnTransito,
+            EtapaViaje.LlegadaDestino => tLlegada,
+            _ => ahora
+        };
+    }
+
+    private DateTime? ObtenerFechaHoraProgramada()
+    {
+        if (!FechaProgramada.HasValue || FechaProgramada.Value == default || !HoraBase.HasValue)
+        {
+            return null;
+        }
+
+        return FechaProgramada.Value.Date.Add(HoraBase.Value);
+    }
+
+    private static DateTime? NormalizarFechaLocal(DateTime? fecha)
+    {
+        if (!fecha.HasValue || fecha.Value == default || fecha.Value.Year < 2000)
+        {
+            return null;
+        }
+
+        return fecha.Value.Kind == DateTimeKind.Utc
+            ? fecha.Value.ToLocalTime()
+            : fecha.Value;
+    }
+
+    private static int? CalcularMinutosDesdeKm(double? distanciaKm)
+    {
+        if (!distanciaKm.HasValue || double.IsNaN(distanciaKm.Value) || double.IsInfinity(distanciaKm.Value))
+        {
+            return null;
+        }
+
+        double valor = Math.Max(0.0, distanciaKm.Value);
+        return Math.Clamp((int)Math.Round((valor / 40.0) * 60.0, MidpointRounding.AwayFromZero), 1, 360);
+    }
+
+    private static string FormatearHora(DateTime fecha, DateTime referenciaHoy)
+    {
+        return fecha.Date == referenciaHoy.Date
+            ? $"{fecha:HH:mm} hs"
+            : $"{fecha:dd/MM HH:mm} hs";
     }
 }
