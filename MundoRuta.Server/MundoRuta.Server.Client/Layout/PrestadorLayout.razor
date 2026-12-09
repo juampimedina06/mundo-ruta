@@ -3,7 +3,8 @@
 @inject GrupoRolHubCoordinador Coordinador
 @inject SesionEstado Sesion
 @inject NavigationManager Navegacion
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <div class="prestador-portal">
     <div class="pr-shell">
@@ -13,16 +14,24 @@
         }
 
         <!-- Left Navigation Sidebar -->
-        <aside class="pr-sidebar @(_menuMovilAbierto ? "open" : string.Empty)">
-            <div>
+        <aside class="pr-sidebar @(_menuMovilAbierto ? "open" : string.Empty)" aria-label="Navegación del panel prestador">
+            <div class="pr-sidebar__top">
                 <!-- Brand Header -->
                 <div class="pr-sidebar__brand">
-                    <div class="pr-sidebar__logo">
-                        <img src="/img/logo-mr.png" alt="Mundo Ruta" class="pr-sidebar__logo-img" />
+                    <div class="pr-sidebar__brand-left">
+                        <div class="pr-sidebar__logo">
+                            <img src="/img/logo-mr.png" alt="Mundo Ruta" class="pr-sidebar__logo-img" />
+                        </div>
+                        <div class="pr-sidebar__brand-text">
+                            <span class="pr-sidebar__brand-name">Mundo Ruta</span>
+                        </div>
                     </div>
-                    <div class="pr-sidebar__brand-text">
-                        <span class="pr-sidebar__brand-name">Mundo Ruta</span>
-                    </div>
+                    <button type="button"
+                            class="pr-sidebar__close-btn"
+                            aria-label="Cerrar menú"
+                            @onclick="CerrarMenuMovil">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
                 </div>
 
                 <!-- Status Strip -->
@@ -99,7 +108,7 @@
                         <span class="pr-sidebar__user-name">@(string.IsNullOrWhiteSpace(Sesion.Nombre) ? "Prestador" : Sesion.Nombre)</span>
                         <span class="pr-sidebar__user-role">Prestador</span>
                     </div>
-                    <button type="button" class="pr-icon-btn pr-icon-btn--danger" title="Cerrar sesión" @onclick="CerrarSesion">
+                    <button type="button" class="pr-icon-btn pr-icon-btn--danger" title="Cerrar sesión" aria-label="Cerrar sesión" @onclick="CerrarSesion">
                         <span class="material-symbols-outlined text-[18px]">logout</span>
                     </button>
                 </div>
@@ -111,7 +120,11 @@
             <!-- Sticky Topbar -->
             <header class="pr-topbar">
                 <div class="pr-topbar__left">
-                    <button type="button" class="pr-topbar__mobile-btn" aria-label="Abrir menú" @onclick="AlternarMenuMovil">
+                    <button type="button"
+                            class="pr-topbar__mobile-btn"
+                            aria-label="Abrir menú"
+                            aria-expanded="@_menuMovilAbierto"
+                            @onclick="AlternarMenuMovil">
                         <span class="material-symbols-outlined">menu</span>
                     </button>
 
@@ -150,7 +163,7 @@
             <!-- Footer -->
             <footer class="pr-footer">
                 <p class="mb-0">© @DateTime.Now.Year Mundo Ruta — Portal de Prestadores y Gestión de Flota.</p>
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center flex-wrap gap-3">
                     <a href="/prestador/solicitudes">Solicitudes</a>
                     <span>•</span>
                     <a href="/prestador/viajes">Viajes</a>
@@ -166,6 +179,7 @@
 
 @code {
     private bool _menuMovilAbierto;
+    private bool _modalJsIniciado;
 
     protected override void OnInitialized()
     {
@@ -179,14 +193,36 @@
             return;
         }
 
+        try
+        {
+            _modalJsIniciado = await JS.InvokeAsync<bool>("mundoRutaPrestadorModal.iniciar");
+        }
+        catch
+        {
+            _modalJsIniciado = false;
+        }
+
         await Persistencia.RestaurarAsync();
         await Coordinador.SincronizarAsync();
         StateHasChanged();
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Sesion.CambioSesion -= AlCambiarSesion;
+
+        if (_modalJsIniciado)
+        {
+            _modalJsIniciado = false;
+            try
+            {
+                await JS.InvokeVoidAsync("mundoRutaPrestadorModal.detener");
+            }
+            catch
+            {
+                // Ignorar si el circuito o el DOM ya se está cerrando.
+            }
+        }
     }
 
     private void AlCambiarSesion()

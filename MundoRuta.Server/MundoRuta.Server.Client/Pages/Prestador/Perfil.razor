@@ -58,7 +58,7 @@
         {
             @if (!string.IsNullOrWhiteSpace(_mensajeExito))
             {
-                <div class="pr-alert" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;">
+                <div class="pr-alert pr-alert--success">
                     <div class="d-flex align-items-center gap-2">
                         <span class="material-symbols-outlined text-[20px]">check_circle</span>
                         <span>@_mensajeExito</span>
@@ -80,7 +80,7 @@
             <div class="pr-manifest-card">
                 <div class="d-flex align-items-center justify-content-between gap-3 pb-3 border-bottom flex-wrap">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="pr-sidebar__logo" style="width: 52px; height: 52px; border-radius: 14px;">
+                        <div class="pr-profile-emblem">
                             <span class="material-symbols-outlined text-[32px]">local_shipping</span>
                         </div>
                         <div>
@@ -165,7 +165,7 @@
 
                 @if (_editando)
                 {
-                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-3">
+                    <div class="pr-card-actions">
                         <button type="button" class="pr-btn pr-btn--subtle" disabled="@_guardando" @onclick="CancelarEdicion">
                             Cancelar
                         </button>
@@ -177,7 +177,7 @@
                 }
                 else
                 {
-                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top mt-3">
+                    <div class="pr-card-actions">
                         <a href="/prestador/choferes" class="pr-btn pr-btn--outline pr-btn-sm">
                             <span class="material-symbols-outlined text-[16px]">badge</span>
                             <span>Gestionar Choferes</span>

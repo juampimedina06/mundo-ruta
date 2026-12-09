@@ -1465,8 +1465,25 @@
                 usuarioMovioMapa: false,
                 nombreChofer: opciones ? opciones.nombreChofer : "",
                 estadoTexto: opciones ? opciones.estadoTexto : "",
-                resizeObserver: null
+                resizeObserver: null,
+                intersectionObserver: null,
+                timersInvalidacion: [],
+                rafInvalidacion: null
             };
+
+            function refrescarTamano(reencuadrar) {
+                if (!instancias.has(elementId)) {
+                    return;
+                }
+                if (contenedor.offsetWidth <= 0 || contenedor.offsetHeight <= 0) {
+                    return;
+                }
+
+                map.invalidateSize({ animate: false, pan: false });
+                if (reencuadrar && !instancia.usuarioMovioMapa) {
+                    ajustarVista(instancia, false);
+                }
+            }
 
             map.on("dragstart", function () {
                 instancia.seguimientoAutomatico = false;
@@ -1475,11 +1492,21 @@
 
             if (typeof ResizeObserver !== "undefined") {
                 instancia.resizeObserver = new ResizeObserver(function () {
-                    if (instancias.has(elementId)) {
-                        map.invalidateSize({ animate: false });
-                    }
+                    refrescarTamano(false);
                 });
                 instancia.resizeObserver.observe(contenedor);
+            }
+
+            if (typeof IntersectionObserver !== "undefined") {
+                instancia.intersectionObserver = new IntersectionObserver(function (entries) {
+                    for (let i = 0; i < entries.length; i++) {
+                        if (entries[i].isIntersecting) {
+                            refrescarTamano(true);
+                            break;
+                        }
+                    }
+                }, { threshold: 0.05 });
+                instancia.intersectionObserver.observe(contenedor);
             }
 
             instancias.set(elementId, instancia);
@@ -1508,12 +1535,18 @@
 
             ajustarVista(instancia, false);
 
-            setTimeout(function () {
-                if (instancias.has(elementId)) {
-                    map.invalidateSize({ animate: false });
-                    ajustarVista(instancia, false);
-                }
-            }, 220);
+            instancia.rafInvalidacion = requestAnimationFrame(function () {
+                instancia.rafInvalidacion = null;
+                refrescarTamano(true);
+            });
+
+            const demorasInvalidacion = [120, 320, 650];
+            for (let i = 0; i < demorasInvalidacion.length; i++) {
+                const timerId = setTimeout(function () {
+                    refrescarTamano(true);
+                }, demorasInvalidacion[i]);
+                instancia.timersInvalidacion.push(timerId);
+            }
 
             if (opciones && (!instancia.origenCoords || !instancia.destinoCoords)) {
                 resolverCoordenadasFaltantes(instancia, opciones);
@@ -1696,9 +1729,26 @@
                 instancia.animacionId = null;
             }
 
+            if (instancia.rafInvalidacion) {
+                cancelAnimationFrame(instancia.rafInvalidacion);
+                instancia.rafInvalidacion = null;
+            }
+
+            if (Array.isArray(instancia.timersInvalidacion)) {
+                for (let i = 0; i < instancia.timersInvalidacion.length; i++) {
+                    clearTimeout(instancia.timersInvalidacion[i]);
+                }
+                instancia.timersInvalidacion = [];
+            }
+
             if (instancia.resizeObserver) {
                 instancia.resizeObserver.disconnect();
                 instancia.resizeObserver = null;
+            }
+
+            if (instancia.intersectionObserver) {
+                instancia.intersectionObserver.disconnect();
+                instancia.intersectionObserver = null;
             }
 
             instancias.delete(elementId);

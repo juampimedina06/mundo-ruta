@@ -179,8 +179,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <span class="small text-muted fw-semibold">Fecha:</span>
                     <input type="date"
-                           class="pr-input"
-                           style="height: 34px; padding: 0 0.5rem; font-size: 12px; width: auto;"
+                           class="pr-input pr-input--compact"
                            value="@_fechaTexto"
                            @onchange="CambiarFecha" />
                 </div>
@@ -245,8 +244,11 @@
                                 <EstadoBadge Estado="@viaje.Estado" Texto="@EstadosViajeUI.Etiqueta(viaje.Estado)" />
                                 <span class="pr-tag pr-tag--mono">@viaje.TipoSolicitud</span>
 
-                                <span class="pr-tag pr-tag--emerald d-inline-flex align-items-center gap-1">
-                                    <span class="material-symbols-outlined text-[14px]">verified</span>
+                                @{
+                                    bool viajePagado = string.Equals(viaje.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase);
+                                }
+                                <span class="pr-tag @(viajePagado ? "pr-tag--emerald" : "pr-tag--amber")">
+                                    <span class="material-symbols-outlined text-[14px]">@(viajePagado ? "verified" : "schedule")</span>
                                     <span>@EtiquetaPago(viaje.EstadoPago)</span>
                                 </span>
                             </div>
@@ -305,18 +307,29 @@
                                 </div>
 
                                 <div class="pr-actions-group">
-                                    @if (!string.Equals(viaje.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase))
+                                    @{
+                                        bool pendienteDePago = !string.Equals(viaje.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase);
+                                    }
+                                    @if (pendienteDePago)
                                     {
                                         <button type="button"
                                                 class="pr-btn pr-btn--emerald"
                                                 disabled="@(_registrandoPagoId == viaje.Id)"
                                                 @onclick="() => RegistrarPagoRapidoAsync(viaje)">
-                                            <span class="material-symbols-outlined text-[18px]">payments</span>
-                                            <span>@(_registrandoPagoId == viaje.Id ? "Registrando..." : "Registrar pago")</span>
+                                            @if (_registrandoPagoId == viaje.Id)
+                                            {
+                                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                                <span>Registrando...</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="material-symbols-outlined text-[18px]">payments</span>
+                                                <span>Registrar pago</span>
+                                            }
                                         </button>
                                     }
                                     <button type="button"
-                                            class="pr-btn pr-btn--navy"
+                                            class="pr-btn @(pendienteDePago ? "pr-btn--outline" : "pr-btn--navy")"
                                             @onclick="() => AbrirDetalleAsync(viaje.Id)">
                                         <span class="material-symbols-outlined text-[18px]">visibility</span>
                                         <span>Ver detalle</span>
@@ -334,16 +347,34 @@
     @if (_detalleAbierto)
     {
         <div class="pr-modal-backdrop" @onclick="CerrarDetalleAsync">
-            <div class="pr-modal" style="max-width: 780px;" @onclick:stopPropagation>
-                <div class="pr-modal__stripe"></div>
+            <div class="pr-modal pr-modal--xl"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="viaje-detalle-titulo"
+                 @onclick:stopPropagation>
+                <div class="pr-modal__stripe pr-modal__stripe--navy"></div>
 
                 <div class="pr-modal__header">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="pr-badge-id">#MR-@_viajeDetalleId</span>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon">
+                            <span class="material-symbols-outlined text-[20px]">route</span>
                         </div>
-                        <h2 class="pr-modal__title">Detalle de Operación #@_viajeDetalleId</h2>
-                        <p class="pr-modal__subtitle">Telemetría, asignación y manifiesto de carga del servicio.</p>
+                        <div class="pr-modal__header-text">
+                            <div class="pr-modal__header-meta">
+                                <span class="pr-badge-id">#MR-@_viajeDetalleId</span>
+                                @if (_detalle is not null)
+                                {
+                                    bool detallePagado = string.Equals(_detalle.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase);
+                                    <EstadoBadge Estado="@_detalle.Estado" Texto="@EstadosViajeUI.Etiqueta(_detalle.Estado)" />
+                                    <span class="pr-tag @(detallePagado ? "pr-tag--emerald" : "pr-tag--amber")">
+                                        <span class="material-symbols-outlined text-[14px]">@(detallePagado ? "verified" : "payments")</span>
+                                        <span>@EtiquetaPago(_detalle.EstadoPago)</span>
+                                    </span>
+                                }
+                            </div>
+                            <h2 id="viaje-detalle-titulo" class="pr-modal__title">Detalle de Operación #@_viajeDetalleId</h2>
+                            <p class="pr-modal__subtitle">Telemetría en vivo, asignación de flota y manifiesto de carga del servicio.</p>
+                        </div>
                     </div>
                     <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" @onclick="CerrarDetalleAsync">
                         <span class="material-symbols-outlined text-[20px]">close</span>
@@ -374,132 +405,163 @@
                     }
                     else if (_detalle is ViajeDetalladoDTO detalle)
                     {
-                        <div class="d-flex flex-column gap-3">
-                            @if (MostrarMapaDetalle)
-                            {
-                                <!-- Seguimiento GPS en Vivo de la Unidad Asignada -->
-                                <div class="rounded-xl border bg-white overflow-hidden">
-                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 border-bottom"
-                                         style="background-color: var(--pr-surface-subtle);">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="material-symbols-outlined text-[18px] text-primary">local_shipping</span>
-                                            <span class="fw-bold text-dark" style="font-family: var(--pr-font-display); font-size: 14px;">
-                                                Ubicación en Vivo de la Unidad Asignada
-                                            </span>
-                                        </div>
-                                        <span class="pr-tag pr-tag--emerald d-inline-flex align-items-center gap-1">
-                                            <span class="pr-pulse-dot" style="width: 6px; height: 6px;"></span>
-                                            <span>@(string.IsNullOrWhiteSpace(detalle.Patente) ? "Unidad en ruta" : $"{detalle.Patente} · {TextoOpcional(detalle.Marca)}")</span>
-                                        </span>
-                                    </div>
+                        bool pagoConfirmado = string.Equals(detalle.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase);
 
-                                    <MapaSeguimiento ViajeId="@detalle.Id"
-                                                     Origen="@detalle.Origen"
-                                                     Destino="@detalle.Destino"
-                                                     Estado="@detalle.Estado"
-                                                     NombreChofer="@detalle.NombreChofer"
-                                                     PatenteVehiculo="@detalle.Patente"
-                                                     LatitudOrigen="@detalle.LatitudOrigen"
-                                                     LongitudOrigen="@detalle.LongitudOrigen"
-                                                     LatitudDestino="@detalle.LatitudDestino"
-                                                     LongitudDestino="@detalle.LongitudDestino"
-                                                     LatitudActualChofer="@_latitudDetalleChofer"
-                                                     LongitudActualChofer="@_longitudDetalleChofer"
-                                                     UltimaSenalGps="@_ultimaSenalDetalleGps"
-                                                     ConexionTiempoRealActiva="@_tiempoRealActivo"
-                                                     ProgresoRespaldo="@ObtenerProgresoPorEtapa(detalle.Estado)"
-                                                     Compacto="true" />
+                        @if (MostrarMapaDetalle)
+                        {
+                            <!-- Seguimiento GPS en Vivo de la Unidad Asignada -->
+                            <div class="pr-detail-card pr-detail-card--map pr-detail-map">
+                                <div class="pr-detail-card__header">
+                                    <div class="pr-detail-card__title">
+                                        <span class="material-symbols-outlined text-[18px] text-primary">local_shipping</span>
+                                        <span>Ubicación en Vivo de la Unidad Asignada</span>
+                                    </div>
+                                    <span class="pr-tag pr-tag--emerald">
+                                        <span class="pr-pulse-dot"></span>
+                                        <span>@(string.IsNullOrWhiteSpace(detalle.Patente) ? "Unidad en ruta" : $"{detalle.Patente} · {TextoOpcional(detalle.Marca)}")</span>
+                                    </span>
+                                </div>
+
+                                <MapaSeguimiento ViajeId="@detalle.Id"
+                                                 Origen="@detalle.Origen"
+                                                 Destino="@detalle.Destino"
+                                                 Estado="@detalle.Estado"
+                                                 NombreChofer="@detalle.NombreChofer"
+                                                 PatenteVehiculo="@detalle.Patente"
+                                                 LatitudOrigen="@detalle.LatitudOrigen"
+                                                 LongitudOrigen="@detalle.LongitudOrigen"
+                                                 LatitudDestino="@detalle.LatitudDestino"
+                                                 LongitudDestino="@detalle.LongitudDestino"
+                                                 LatitudActualChofer="@_latitudDetalleChofer"
+                                                 LongitudActualChofer="@_longitudDetalleChofer"
+                                                 UltimaSenalGps="@_ultimaSenalDetalleGps"
+                                                 ConexionTiempoRealActiva="@_tiempoRealActivo"
+                                                 ProgresoRespaldo="@ObtenerProgresoPorEtapa(detalle.Estado)"
+                                                 Compacto="true" />
+                            </div>
+                        }
+
+                        <!-- Recorrido Block -->
+                        <div class="pr-detail-card pr-detail-card--subtle">
+                            <div class="pr-detail-card__title">
+                                <span class="material-symbols-outlined text-[18px]">alt_route</span>
+                                <span>Ruta y Recorrido</span>
+                            </div>
+                            <div class="pr-route-timeline">
+                                <div class="pr-route-stop">
+                                    <div class="pr-route-bullet pr-route-bullet--origin"></div>
+                                    <div class="pr-route-line"></div>
+                                    <div class="pr-route-info">
+                                        <div class="pr-route-label">Origen</div>
+                                        <div class="pr-detail-kv__value">@detalle.Origen</div>
+                                    </div>
+                                </div>
+                                <div class="pr-route-stop">
+                                    <div class="pr-route-bullet pr-route-bullet--dest"></div>
+                                    <div class="pr-route-info">
+                                        <div class="pr-route-label">Destino</div>
+                                        <div class="pr-detail-kv__value">@detalle.Destino</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Estado & Tarifa -->
+                        <div class="pr-detail-grid">
+                            <div class="pr-detail-card">
+                                <div class="pr-detail-kv__label mb-2">Estado de Servicio</div>
+                                <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                    <EstadoBadge Estado="@detalle.Estado" Texto="@EstadosViajeUI.Etiqueta(detalle.Estado)" />
+                                    <span class="pr-tag @(pagoConfirmado ? "pr-tag--emerald" : "pr-tag--amber")">
+                                        @EtiquetaPago(detalle.EstadoPago)
+                                    </span>
+                                </div>
+                                <div class="small text-muted">Método de pago: <strong class="text-dark">@TextoOpcional(detalle.MetodoDePago)</strong></div>
+                            </div>
+
+                            <div class="pr-detail-card">
+                                <div class="pr-detail-kv__label mb-1">Valores Económicos</div>
+                                <div class="pr-price-value text-primary pr-tnum">@FormatearMonto(MontoVisible(detalle))</div>
+                                <div class="small text-muted mt-1">Estimado: <strong class="pr-tnum">@FormatearMonto(detalle.MontoEstimado)</strong></div>
+                                <div class="small text-muted">Programado: <strong class="pr-tnum">@FormatearFecha(detalle.Fecha) @FormatearHora(detalle.Hora) hs</strong></div>
+                            </div>
+                        </div>
+
+                        <!-- Chofer y Vehículo -->
+                        <div class="pr-detail-card">
+                            <div class="pr-detail-card__title">
+                                <span class="material-symbols-outlined text-[18px]">badge</span>
+                                <span>Chofer y Vehículo Asignados</span>
+                            </div>
+                            <div class="pr-detail-grid">
+                                <div class="pr-detail-kv">
+                                    <span class="pr-detail-kv__label">Chofer asignado</span>
+                                    <span class="pr-detail-kv__value">@TextoOpcional(detalle.NombreChofer)</span>
+                                </div>
+                                <div class="pr-detail-kv">
+                                    <span class="pr-detail-kv__label">Vehículo / Unidad</span>
+                                    <span class="pr-detail-kv__value">@TextoOpcional(detalle.Patente) - @TextoOpcional(detalle.Marca)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pasajero & Carga -->
+                        <div class="pr-detail-card">
+                            <div class="pr-detail-card__title">
+                                <span class="material-symbols-outlined text-[18px]">inventory_2</span>
+                                <span>Cliente y Carga</span>
+                            </div>
+                            <div class="pr-detail-grid">
+                                <div class="pr-detail-kv">
+                                    <span class="pr-detail-kv__label">Pasajero / Solicitante</span>
+                                    <span class="pr-detail-kv__value">#@detalle.IdPasajero - @TextoOpcional(detalle.NombrePasajero)</span>
+                                </div>
+                                <div class="pr-detail-kv">
+                                    <span class="pr-detail-kv__label">Equipaje / Carga especial</span>
+                                    <span class="pr-detail-kv__value">@SiNo(detalle.EquipajeCarga)</span>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(detalle.DetalleCarga))
+                            {
+                                <div class="mt-3">
+                                    <div class="pr-detail-kv__label mb-1">Detalle de la carga</div>
+                                    <div class="pr-detail-note">@detalle.DetalleCarga</div>
                                 </div>
                             }
-
-                            <!-- Recorrido Block -->
-                            <div class="p-3 rounded-xl bg-surface-subtle border" style="background-color: var(--pr-surface-subtle);">
-                                <div class="fw-bold text-dark mb-2" style="font-family: var(--pr-font-display);">Ruta y Recorrido</div>
-                                <div class="pr-route-timeline">
-                                    <div class="pr-route-stop">
-                                        <div class="pr-route-bullet pr-route-bullet--origin"></div>
-                                        <div class="pr-route-line"></div>
-                                        <div class="pr-route-info">
-                                            <div class="pr-route-label">Origen</div>
-                                            <div class="fw-bold text-dark">@detalle.Origen</div>
-                                        </div>
-                                    </div>
-                                    <div class="pr-route-stop">
-                                        <div class="pr-route-bullet pr-route-bullet--dest"></div>
-                                        <div class="pr-route-info">
-                                            <div class="pr-route-label">Destino</div>
-                                            <div class="fw-bold text-dark">@detalle.Destino</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Estado & Tarifa -->
-                            <div class="row g-3">
-                                <div class="col-sm-6">
-                                    <div class="p-3 rounded-xl border bg-white h-100">
-                                        <div class="text-muted small uppercase fw-bold mb-1">Estado de Servicio</div>
-                                        <div class="mb-2">
-                                            <EstadoBadge Estado="@detalle.Estado" Texto="@EstadosViajeUI.Etiqueta(detalle.Estado)" />
-                                        </div>
-                                        <div class="small text-muted">Pago: <strong>@EtiquetaPago(detalle.EstadoPago)</strong></div>
-                                        <div class="small text-muted">Método: <strong>@TextoOpcional(detalle.MetodoDePago)</strong></div>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6">
-                                    <div class="p-3 rounded-xl border bg-white h-100">
-                                        <div class="text-muted small uppercase fw-bold mb-1">Valores Económicos</div>
-                                        <div class="pr-price-value text-primary pr-tnum">@FormatearMonto(MontoVisible(detalle))</div>
-                                        <div class="small text-muted mt-1">Estimado: @FormatearMonto(detalle.MontoEstimado)</div>
-                                        <div class="small text-muted">Fecha: @FormatearFecha(detalle.Fecha) @FormatearHora(detalle.Hora) hs</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Chofer y Vehículo -->
-                            <div class="p-3 rounded-xl border bg-white">
-                                <div class="fw-bold text-dark mb-2" style="font-family: var(--pr-font-display);">Chofer y Vehículo Asignados</div>
-                                <div class="row g-2">
-                                    <div class="col-sm-6">
-                                        <div class="small text-muted">Chofer asignado:</div>
-                                        <div class="fw-bold text-dark">@TextoOpcional(detalle.NombreChofer)</div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="small text-muted">Vehículo / Unidad:</div>
-                                        <div class="fw-bold text-dark">@TextoOpcional(detalle.Patente) - @TextoOpcional(detalle.Marca)</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pasajero & Carga -->
-                            <div class="p-3 rounded-xl border bg-white">
-                                <div class="fw-bold text-dark mb-2" style="font-family: var(--pr-font-display);">Cliente y Carga</div>
-                                <div class="row g-2">
-                                    <div class="col-sm-6">
-                                        <div class="small text-muted">Pasajero / Solicitante:</div>
-                                        <div class="fw-bold text-dark">#@detalle.IdPasajero - @TextoOpcional(detalle.NombrePasajero)</div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="small text-muted">Equipaje / Carga especial:</div>
-                                        <div class="fw-bold text-dark">@SiNo(detalle.EquipajeCarga)</div>
-                                    </div>
-                                    @if (!string.IsNullOrWhiteSpace(detalle.DetalleCarga))
-                                    {
-                                        <div class="col-12 mt-2">
-                                            <div class="small text-muted">Detalle de la carga:</div>
-                                            <div class="small p-2 rounded bg-surface-subtle border">@detalle.DetalleCarga</div>
-                                        </div>
-                                    }
-                                </div>
-                            </div>
                         </div>
                     }
                 </div>
 
                 <div class="pr-modal__footer">
-                    <button type="button" class="pr-btn pr-btn--navy" @onclick="CerrarDetalleAsync">
+                    @{
+                        ViajePrestadorDTO? viajeParaPago = _detalle is not null
+                            && !string.Equals(_detalle.EstadoPago, "PAGADO", StringComparison.OrdinalIgnoreCase)
+                            ? _viajes.FirstOrDefault(v => v.Id == _detalle.Id)
+                            : null;
+                    }
+                    <button type="button"
+                            class="pr-btn @(viajeParaPago is not null ? "pr-btn--subtle" : "pr-btn--navy")"
+                            @onclick="CerrarDetalleAsync">
                         Cerrar
                     </button>
+                    @if (viajeParaPago is not null)
+                    {
+                        <button type="button"
+                                class="pr-btn pr-btn--emerald"
+                                disabled="@(_registrandoPagoId == viajeParaPago.Id)"
+                                @onclick="() => RegistrarPagoRapidoAsync(viajeParaPago)">
+                            @if (_registrandoPagoId == viajeParaPago.Id)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span>Registrando...</span>
+                            }
+                            else
+                            {
+                                <span class="material-symbols-outlined text-[18px]">payments</span>
+                                <span>Registrar pago</span>
+                            }
+                        </button>
+                    }
                 </div>
             </div>
         </div>

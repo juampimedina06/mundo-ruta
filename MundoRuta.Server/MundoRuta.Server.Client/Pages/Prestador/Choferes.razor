@@ -280,134 +280,156 @@
     @if (_modalAltaAbierto)
     {
         <div class="pr-modal-backdrop" @onclick="CerrarModalSiBackdrop">
-            <div class="pr-modal" @onclick:stopPropagation>
+            <div class="pr-modal pr-modal--lg"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="modal-alta-chofer-titulo"
+                 @onclick:stopPropagation>
                 <!-- Top Emerald Accent Stripe -->
                 <div class="pr-modal__stripe"></div>
 
                 <!-- Modal Header -->
                 <div class="pr-modal__header">
-                    <div>
-                        <h2 class="pr-modal__title">Nuevo Chofer</h2>
-                        <p class="pr-modal__subtitle">Completa los datos obligatorios para registrar al chofer.</p>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon pr-modal__icon--emerald">
+                            <span class="material-symbols-outlined text-[20px]">person_add</span>
+                        </div>
+                        <div class="pr-modal__header-text">
+                            <h2 id="modal-alta-chofer-titulo" class="pr-modal__title">Nuevo Chofer</h2>
+                            <p class="pr-modal__subtitle">Completá los datos obligatorios para registrar al conductor en tu nómina.</p>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="pr-btn pr-btn--outline pr-btn-sm" @onclick="RellenarChoferSimulado">
+                    <div class="pr-modal__header-actions">
+                        <button type="button"
+                                class="pr-btn pr-btn--outline pr-btn-sm"
+                                title="Completar datos de prueba"
+                                @onclick="RellenarChoferSimulado">
                             <span class="material-symbols-outlined text-[16px]">auto_fix_high</span>
                             <span>Rellenar prueba</span>
                         </button>
-                        <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" @onclick="CerrarModalAlta">
+                        <button type="button"
+                                class="pr-modal__close-btn"
+                                aria-label="Cerrar"
+                                disabled="@enviando"
+                                @onclick="CerrarModalAlta">
                             <span class="material-symbols-outlined text-[20px]">close</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Modal Form Body -->
-                <form class="pr-modal__body" @onsubmit="CrearChofer" @onsubmit:preventDefault>
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="pr-label" for="alta-cuit">
-                                CUIT <span class="required">*</span>
-                            </label>
-                            <input id="alta-cuit"
-                                   class="pr-input"
-                                   placeholder="20-34982011-2"
-                                   required
-                                   @bind="nuevoChofer.Cuit" />
-                        </div>
-                    </div>
+                <!-- Modal Form Wrapper -->
+                <form class="pr-modal__form" @onsubmit="CrearChofer" @onsubmit:preventDefault>
+                    <div class="pr-modal__body">
+                        <div class="pr-modal__section">
+                            <div class="pr-modal__section-title">Datos personales y licencia</div>
 
-                    <div class="row g-3">
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-nombre">
-                                Nombre <span class="required">*</span>
-                            </label>
-                            <input id="alta-nombre"
-                                   class="pr-input"
-                                   placeholder="Carlos"
-                                   required
-                                   @bind="nuevoChofer.Nombre" />
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-apellido">
-                                Apellido <span class="required">*</span>
-                            </label>
-                            <input id="alta-apellido"
-                                   class="pr-input"
-                                   placeholder="Gómez"
-                                   required
-                                   @bind="nuevoChofer.Apellido" />
-                        </div>
-                    </div>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="pr-label" for="alta-cuit">
+                                        CUIT <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-cuit"
+                                           class="pr-input pr-tnum"
+                                           placeholder="20-34982011-2"
+                                           required
+                                           @bind="nuevoChofer.Cuit" />
+                                </div>
 
-                    <div class="row g-3">
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-tel">
-                                Teléfono de Contacto <span class="required">*</span>
-                            </label>
-                            <input id="alta-tel"
-                                   class="pr-input"
-                                   type="number"
-                                   placeholder="1148201122"
-                                   required
-                                   @bind="nuevoChofer.Telefono" />
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-licencia">
-                                Licencia Nacional <span class="required">*</span>
-                            </label>
-                            <input id="alta-licencia"
-                                   class="pr-input"
-                                   placeholder="Ej: B2-94820112"
-                                   required
-                                   @bind="nuevoChofer.Licencia" />
-                        </div>
-                    </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-nombre">
+                                        Nombre <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-nombre"
+                                           class="pr-input"
+                                           placeholder="Carlos"
+                                           required
+                                           @bind="nuevoChofer.Nombre" />
+                                </div>
 
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="pr-label" for="alta-estado">
-                                Estado Inicial <span class="required">*</span>
-                            </label>
-                            <select id="alta-estado" class="pr-select" @bind="nuevoChofer.Estado">
-                                <option value="DISPONIBLE">DISPONIBLE</option>
-                                <option value="OCUPADO">OCUPADO</option>
-                            </select>
-                        </div>
-                    </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-apellido">
+                                        Apellido <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-apellido"
+                                           class="pr-input"
+                                           placeholder="Gómez"
+                                           required
+                                           @bind="nuevoChofer.Apellido" />
+                                </div>
 
-                    <!-- Credential Access Notice -->
-                    <div class="pr-modal__alert-box">
-                        <span class="material-symbols-outlined text-[20px] text-primary" style="margin-top: 1px;">lock</span>
-                        <div>
-                            <div class="fw-bold text-dark mb-0.5" style="font-size: 13px;">Aviso de acceso para el conductor</div>
-                            <p class="mb-0 text-muted" style="font-size: 12px;">
-                                Define una contraseña general inicial y registra el correo electrónico del chofer. Con estos datos, el conductor podrá iniciar sesión en la app oficial de Mundo Ruta y gestionar sus viajes asignados.
-                            </p>
-                        </div>
-                    </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-tel">
+                                        Teléfono de Contacto <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-tel"
+                                           class="pr-input pr-tnum"
+                                           type="number"
+                                           placeholder="1148201122"
+                                           required
+                                           @bind="nuevoChofer.Telefono" />
+                                </div>
 
-                    <div class="row g-3">
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-email">
-                                Correo Electrónico <span class="required">*</span>
-                            </label>
-                            <input id="alta-email"
-                                   class="pr-input"
-                                   type="email"
-                                   placeholder="chofer@mundoruta.com"
-                                   required
-                                   @bind="nuevoChofer.Email" />
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-licencia">
+                                        Licencia Nacional <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-licencia"
+                                           class="pr-input"
+                                           placeholder="Ej: B2-94820112"
+                                           required
+                                           @bind="nuevoChofer.Licencia" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="pr-label" for="alta-estado">
+                                        Estado Inicial <span class="required">*</span>
+                                    </label>
+                                    <select id="alta-estado" class="pr-select" @bind="nuevoChofer.Estado">
+                                        <option value="DISPONIBLE">DISPONIBLE</option>
+                                        <option value="OCUPADO">OCUPADO</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="alta-pass">
-                                Contraseña Inicial <span class="required">*</span>
-                            </label>
-                            <input id="alta-pass"
-                                   class="pr-input"
-                                   type="password"
-                                   placeholder="Clave de acceso provisoria"
-                                   required
-                                   @bind="nuevoChofer.Password" />
+
+                        <!-- Credential Access Notice -->
+                        <div class="pr-modal__section">
+                            <div class="pr-modal__section-title">Credenciales de acceso</div>
+
+                            <div class="pr-modal__alert-box">
+                                <span class="material-symbols-outlined text-[20px]">lock</span>
+                                <div>
+                                    <div class="pr-modal__alert-title">Aviso de acceso para el conductor</div>
+                                    <p class="mb-0">
+                                        Definí una contraseña general inicial y registrá el correo electrónico del chofer. Con estos datos podrá iniciar sesión en Mundo Ruta y gestionar sus viajes asignados.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-email">
+                                        Correo Electrónico <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-email"
+                                           class="pr-input"
+                                           type="email"
+                                           placeholder="chofer@mundoruta.com"
+                                           required
+                                           @bind="nuevoChofer.Email" />
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="alta-pass">
+                                        Contraseña Inicial <span class="required">*</span>
+                                    </label>
+                                    <input id="alta-pass"
+                                           class="pr-input"
+                                           type="password"
+                                           placeholder="Clave de acceso provisoria"
+                                           required
+                                           @bind="nuevoChofer.Password" />
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -438,48 +460,59 @@
     @if (_choferEditando is not null)
     {
         <div class="pr-modal-backdrop" @onclick="CerrarModalEdicion">
-            <div class="pr-modal" @onclick:stopPropagation>
-                <div class="pr-modal__stripe"></div>
+            <div class="pr-modal pr-modal--md"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="modal-editar-chofer-titulo"
+                 @onclick:stopPropagation>
+                <div class="pr-modal__stripe pr-modal__stripe--navy"></div>
 
                 <div class="pr-modal__header">
-                    <div>
-                        <h2 class="pr-modal__title">Editar Chofer</h2>
-                        <p class="pr-modal__subtitle">@_choferEditando.Nombre @_choferEditando.Apellido</p>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon">
+                            <span class="material-symbols-outlined text-[20px]">edit</span>
+                        </div>
+                        <div class="pr-modal__header-text">
+                            <h2 id="modal-editar-chofer-titulo" class="pr-modal__title">Editar Chofer</h2>
+                            <p class="pr-modal__subtitle">@_choferEditando.Nombre @_choferEditando.Apellido</p>
+                        </div>
                     </div>
                     <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" disabled="@enviando" @onclick="CerrarModalEdicion">
                         <span class="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
 
-                <form class="pr-modal__body" @onsubmit="GuardarEdicionChofer" @onsubmit:preventDefault>
-                    <div class="row g-3">
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="edit-licencia">
-                                Licencia <span class="required">*</span>
-                            </label>
-                            <input id="edit-licencia"
-                                   class="pr-input"
-                                   required
-                                   @bind="_dtoEdicion.Licencia" />
-                        </div>
-                        <div class="col-12 col-sm-6">
-                            <label class="pr-label" for="edit-telefono">
-                                Teléfono
-                            </label>
-                            <input id="edit-telefono"
-                                   class="pr-input"
-                                   placeholder="Ej: 1155551234"
-                                   @bind="_dtoEdicion.Telefono" />
-                        </div>
-                        <div class="col-12">
-                            <label class="pr-label" for="edit-estado">
-                                Estado Operativo <span class="required">*</span>
-                            </label>
-                            <select id="edit-estado" class="pr-input" @bind="_dtoEdicion.EstadoOperativo">
-                                <option value="DISPONIBLE">Activo / Disponible</option>
-                                <option value="OCUPADO">Ocupado / En ruta</option>
-                                <option value="INACTIVO">Inactivo</option>
-                            </select>
+                <form class="pr-modal__form" @onsubmit="GuardarEdicionChofer" @onsubmit:preventDefault>
+                    <div class="pr-modal__body">
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label class="pr-label" for="edit-licencia">
+                                    Licencia <span class="required">*</span>
+                                </label>
+                                <input id="edit-licencia"
+                                       class="pr-input"
+                                       required
+                                       @bind="_dtoEdicion.Licencia" />
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="pr-label" for="edit-telefono">
+                                    Teléfono
+                                </label>
+                                <input id="edit-telefono"
+                                       class="pr-input pr-tnum"
+                                       placeholder="Ej: 1155551234"
+                                       @bind="_dtoEdicion.Telefono" />
+                            </div>
+                            <div class="col-12">
+                                <label class="pr-label" for="edit-estado">
+                                    Estado Operativo <span class="required">*</span>
+                                </label>
+                                <select id="edit-estado" class="pr-select" @bind="_dtoEdicion.EstadoOperativo">
+                                    <option value="DISPONIBLE">Activo / Disponible</option>
+                                    <option value="OCUPADO">Ocupado / En ruta</option>
+                                    <option value="INACTIVO">Inactivo</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -509,11 +542,22 @@
     @if (_choferAEliminar is not null)
     {
         <div class="pr-modal-backdrop" @onclick="CerrarModalEliminar">
-            <div class="pr-modal" style="max-width: 480px;" @onclick:stopPropagation>
+            <div class="pr-modal pr-modal--sm"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="modal-baja-chofer-titulo"
+                 @onclick:stopPropagation>
+                <div class="pr-modal__stripe pr-modal__stripe--danger"></div>
+
                 <div class="pr-modal__header">
-                    <div>
-                        <h2 class="pr-modal__title">Dar de baja chofer</h2>
-                        <p class="pr-modal__subtitle">Confirmá si querés dar de baja a @_choferAEliminar.Nombre @_choferAEliminar.Apellido.</p>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon pr-modal__icon--danger">
+                            <span class="material-symbols-outlined text-[20px]">person_remove</span>
+                        </div>
+                        <div class="pr-modal__header-text">
+                            <h2 id="modal-baja-chofer-titulo" class="pr-modal__title">Dar de baja chofer</h2>
+                            <p class="pr-modal__subtitle">Confirmá si querés dar de baja a @_choferAEliminar.Nombre @_choferAEliminar.Apellido.</p>
+                        </div>
                     </div>
                     <button type="button" class="pr-modal__close-btn" aria-label="Cerrar" disabled="@enviando" @onclick="CerrarModalEliminar">
                         <span class="material-symbols-outlined text-[20px]">close</span>
@@ -521,16 +565,19 @@
                 </div>
 
                 <div class="pr-modal__body">
-                    <p class="text-muted mb-0" style="font-size: 14px;">
-                        Si el chofer tiene viajes en tránsito asignados, la operación no se podrá realizar hasta que finalicen.
-                    </p>
+                    <div class="pr-modal__alert-box pr-modal__alert-box--danger">
+                        <span class="material-symbols-outlined text-[18px]">warning</span>
+                        <span>
+                            Si el chofer tiene viajes en tránsito asignados, la operación no se podrá realizar hasta que finalicen.
+                        </span>
+                    </div>
                 </div>
 
                 <div class="pr-modal__footer">
                     <button type="button" class="pr-btn pr-btn--subtle" @onclick="CerrarModalEliminar" disabled="@enviando">
                         Cancelar
                     </button>
-                    <button type="button" class="pr-btn pr-btn--danger-outline" @onclick="ConfirmarEliminarChofer" disabled="@enviando">
+                    <button type="button" class="pr-btn pr-btn--danger" @onclick="ConfirmarEliminarChofer" disabled="@enviando">
                         @if (enviando)
                         {
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>

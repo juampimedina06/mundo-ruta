@@ -103,7 +103,7 @@
                 </div>
                 <div class="pr-kpi-body">
                     <div class="pr-kpi-value-row">
-                        <span class="pr-kpi-value pr-tnum" style="font-size: 24px;">@(_tarifaCargada ? FormatearMoneda(_tarifaActual) : "$ 0,00")</span>
+                        <span class="pr-kpi-value pr-kpi-value--sm pr-tnum">@(_tarifaCargada ? FormatearMoneda(_tarifaActual) : "$ 0,00")</span>
                         <span class="pr-kpi-badge pr-kpi-badge--emerald">/ km</span>
                     </div>
                     <div class="pr-kpi-subtext">Piso tarifario contractual</div>
@@ -191,8 +191,8 @@
                     </button>
                 </div>
 
-                <div class="d-flex align-items-center gap-2">
-                    <select class="pr-input" style="min-width: 170px; height: 38px;" @bind="_filtroTipo">
+                <div class="pr-toolbar-extras">
+                    <select class="pr-select pr-toolbar-select" aria-label="Filtrar por categoría" @bind="_filtroTipo">
                         <option value="">Todas las categorías</option>
                         <option value="Camión">Camión</option>
                         <option value="Camioneta">Camioneta</option>
@@ -204,6 +204,7 @@
                     <button type="button"
                             class="pr-icon-btn"
                             title="Recargar flota"
+                            aria-label="Recargar flota"
                             disabled="@_cargando"
                             @onclick="ReintentarAsync">
                         <span class="material-symbols-outlined text-[18px]">refresh</span>
@@ -248,7 +249,7 @@
         else
         {
             <div class="pr-table-card">
-                <div class="table-responsive">
+                <div class="pr-table-responsive">
                     <table class="pr-table">
                         <thead>
                             <tr>
@@ -344,8 +345,8 @@
                 </div>
             </div>
 
-            <div class="d-flex flex-wrap align-items-end gap-3">
-                <div style="min-width: 240px; flex: 1; max-width: 340px;">
+            <div class="pr-tariff-form">
+                <div class="pr-tariff-field">
                     <label class="pr-label" for="tarifa">Tarifa Base por KM (ARS $)</label>
                     <input id="tarifa"
                            type="number"
@@ -388,19 +389,33 @@
     <!-- MODAL REGISTRAR VEHÍCULO -->
     @if (_mostrarModalAlta)
     {
-        <div class="pr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="alta-titulo" @onclick="CerrarModalAlta">
-            <div class="pr-modal" style="max-width: 680px; border-radius: 16px;" @onclick:stopPropagation>
+        <div class="pr-modal-backdrop" @onclick="CerrarModalAlta">
+            <div class="pr-modal pr-modal--lg"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="alta-titulo"
+                 @onclick:stopPropagation>
+                <div class="pr-modal__stripe @(_vehiculoEditandoId.HasValue ? "pr-modal__stripe--navy" : string.Empty)"></div>
+
                 <div class="pr-modal__header">
-                    <div>
-                        <h2 id="alta-titulo" class="pr-modal__title">@(_vehiculoEditandoId.HasValue ? "Editar Vehículo" : "Registrar Vehículo")</h2>
-                        <p class="pr-modal__subtitle">
-                            @(_vehiculoEditandoId.HasValue
-                                ? "Modificá los datos de la unidad o asignale otro conductor."
-                                : "Completa los campos correspondientes a la entidad técnica del vehículo.")
-                        </p>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon @(_vehiculoEditandoId.HasValue ? string.Empty : "pr-modal__icon--emerald")">
+                            <span class="material-symbols-outlined text-[20px]">@(_vehiculoEditandoId.HasValue ? "edit" : "local_shipping")</span>
+                        </div>
+                        <div class="pr-modal__header-text">
+                            <h2 id="alta-titulo" class="pr-modal__title">@(_vehiculoEditandoId.HasValue ? "Editar Vehículo" : "Registrar Vehículo")</h2>
+                            <p class="pr-modal__subtitle">
+                                @(_vehiculoEditandoId.HasValue
+                                    ? "Modificá los datos de la unidad o asignale otro conductor."
+                                    : "Completá los datos técnicos y habilitación de la unidad.")
+                            </p>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="pr-btn pr-btn--outline pr-btn-sm" @onclick="RellenarVehiculoSimulado">
+                    <div class="pr-modal__header-actions">
+                        <button type="button"
+                                class="pr-btn pr-btn--outline pr-btn-sm"
+                                title="Completar vehículo de prueba"
+                                @onclick="RellenarVehiculoSimulado">
                             <span class="material-symbols-outlined text-[16px]">auto_fix_high</span>
                             <span>Rellenar prueba</span>
                         </button>
@@ -414,8 +429,8 @@
                     </div>
                 </div>
 
-                <EditForm Model="_alta" OnSubmit="RegistrarAsync">
-                    <div class="pr-modal__body" style="max-height: 70vh; overflow-y: auto;">
+                <EditForm Model="_alta" OnSubmit="RegistrarAsync" class="pr-modal__form">
+                    <div class="pr-modal__body">
                         @if (!string.IsNullOrWhiteSpace(_errorAlta))
                         {
                             <div class="pr-alert pr-alert--error">
@@ -426,86 +441,94 @@
                             </div>
                         }
 
-                        <div class="row g-3">
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="patente">Patente <span class="required">*</span></label>
-                                <InputText id="patente" class="pr-input pr-tnum text-uppercase" @bind-Value="_alta.Patente" placeholder="Ej: AB123CD" />
-                            </div>
+                        <div class="pr-modal__section">
+                            <div class="pr-modal__section-title">Identificación y especificaciones</div>
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="patente">Patente <span class="required">*</span></label>
+                                    <InputText id="patente" class="pr-input pr-tnum text-uppercase" @bind-Value="_alta.Patente" placeholder="Ej: AB123CD" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="marca">Marca <span class="required">*</span></label>
-                                <InputText id="marca" class="pr-input" @bind-Value="_alta.Marca" placeholder="Ej: Mercedes-Benz" />
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="marca">Marca <span class="required">*</span></label>
+                                    <InputText id="marca" class="pr-input" @bind-Value="_alta.Marca" placeholder="Ej: Mercedes-Benz" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="marca-modelo">Marca y Modelo <span class="required">*</span></label>
-                                <InputText id="marca-modelo" class="pr-input" @bind-Value="_alta.MarcaModelo" placeholder="Ej: Sprinter 516 CDI" />
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="marca-modelo">Marca y Modelo <span class="required">*</span></label>
+                                    <InputText id="marca-modelo" class="pr-input" @bind-Value="_alta.MarcaModelo" placeholder="Ej: Sprinter 516 CDI" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="tipo">Categoría de Servicio <span class="required">*</span></label>
-                                <InputSelect id="tipo" class="pr-input" @bind-Value="_alta.TipoVehiculo">
-                                    <option value="">Seleccionar categoría</option>
-                                    <option value="Camión">Camión</option>
-                                    <option value="Camioneta">Camioneta</option>
-                                    <option value="Utilitario">Utilitario</option>
-                                    <option value="Furgón">Furgón</option>
-                                    <option value="Acoplado">Acoplado</option>
-                                    <option value="Otro">Otro</option>
-                                </InputSelect>
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="tipo">Categoría de Servicio <span class="required">*</span></label>
+                                    <InputSelect id="tipo" class="pr-select" @bind-Value="_alta.TipoVehiculo">
+                                        <option value="">Seleccionar categoría</option>
+                                        <option value="Camión">Camión</option>
+                                        <option value="Camioneta">Camioneta</option>
+                                        <option value="Utilitario">Utilitario</option>
+                                        <option value="Furgón">Furgón</option>
+                                        <option value="Acoplado">Acoplado</option>
+                                        <option value="Otro">Otro</option>
+                                    </InputSelect>
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="capacidad">Capacidad de Carga <span class="required">*</span></label>
-                                <InputText id="capacidad" class="pr-input" @bind-Value="_alta.CapacidadCarga" placeholder="Ej: 2100 kg" />
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="capacidad">Capacidad de Carga <span class="required">*</span></label>
+                                    <InputText id="capacidad" class="pr-input" @bind-Value="_alta.CapacidadCarga" placeholder="Ej: 2100 kg" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="licencia">Licencia Habilitante <span class="required">*</span></label>
-                                <InputText id="licencia" class="pr-input" @bind-Value="_alta.Licencia" placeholder="Ej: L-CNRT-884920" />
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="fecha-fabricacion">Fecha de Fabricación <span class="required">*</span></label>
+                                    <InputDate id="fecha-fabricacion" class="pr-input" @bind-Value="_alta.FechaFabricación" />
+                                </div>
                             </div>
+                        </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="estado">Estado Operativo <span class="required">*</span></label>
-                                <InputSelect id="estado" class="pr-input" @bind-Value="_alta.Estado">
-                                    <option value="DISPONIBLE">Disponible en Base</option>
-                                    <option value="EN_USO">En Servicio Activo</option>
-                                    <option value="MANTENIMIENTO">Taller / Mantenimiento</option>
-                                </InputSelect>
-                            </div>
+                        <div class="pr-modal__section">
+                            <div class="pr-modal__section-title">Habilitación y asignación operativa</div>
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="licencia">Licencia Habilitante <span class="required">*</span></label>
+                                    <InputText id="licencia" class="pr-input" @bind-Value="_alta.Licencia" placeholder="Ej: L-CNRT-884920" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="fecha-fabricacion">Fecha de Fabricación <span class="required">*</span></label>
-                                <InputDate id="fecha-fabricacion" class="pr-input" @bind-Value="_alta.FechaFabricación" />
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="estado">Estado Operativo <span class="required">*</span></label>
+                                    <InputSelect id="estado" class="pr-select" @bind-Value="_alta.Estado">
+                                        <option value="DISPONIBLE">Disponible en Base</option>
+                                        <option value="EN_USO">En Servicio Activo</option>
+                                        <option value="MANTENIMIENTO">Taller / Mantenimiento</option>
+                                    </InputSelect>
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="nombre">Nombre o Identificador</label>
-                                <InputText id="nombre" class="pr-input" @bind-Value="_alta.Nombre" placeholder="Ej: V-104 o Sprinter Central" />
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="nombre">Nombre o Identificador</label>
+                                    <InputText id="nombre" class="pr-input" @bind-Value="_alta.Nombre" placeholder="Ej: V-104 o Sprinter Central" />
+                                </div>
 
-                            <div class="col-12 col-sm-6">
-                                <label class="pr-label" for="select-chofer">Conductor</label>
-                                <select id="select-chofer"
-                                        class="pr-input"
-                                        value="@_alta.IdChofer"
-                                        @onchange="AlSeleccionarChofer">
-                                    <option value="0">Sin conductor asignado</option>
-                                    @foreach (ChoferDTO chofer in _choferes)
-                                    {
-                                        <option value="@chofer.Id">
-                                            @chofer.Nombre @chofer.Apellido@(string.IsNullOrWhiteSpace(chofer.Licencia) ? "" : $" · Lic. {chofer.Licencia}")
-                                        </option>
-                                    }
-                                </select>
-                            </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="pr-label" for="select-chofer">Conductor</label>
+                                    <select id="select-chofer"
+                                            class="pr-select"
+                                            value="@_alta.IdChofer"
+                                            @onchange="AlSeleccionarChofer">
+                                        <option value="0">Sin conductor asignado</option>
+                                        @foreach (ChoferDTO chofer in _choferes)
+                                        {
+                                            <option value="@chofer.Id">
+                                                @chofer.Nombre @chofer.Apellido@(string.IsNullOrWhiteSpace(chofer.Licencia) ? "" : $" · Lic. {chofer.Licencia}")
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
 
-                            <div class="col-12">
-                                <label class="pr-label" for="caracteristicas">Características del Conductor y Observaciones</label>
-                                <InputText id="caracteristicas"
-                                           class="pr-input"
-                                           @bind-Value="_alta.CaracteristicasConductor"
-                                           placeholder="Ej: LNT Vigente, Cargas Generales e Interprovincial" />
+                                <div class="col-12">
+                                    <label class="pr-label" for="caracteristicas">Características del Conductor y Observaciones</label>
+                                    <InputText id="caracteristicas"
+                                               class="pr-input"
+                                               @bind-Value="_alta.CaracteristicasConductor"
+                                               placeholder="Ej: LNT Vigente, Cargas Generales e Interprovincial" />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -535,21 +558,30 @@
     <!-- MODAL DETALLE DE UNIDAD -->
     @if (_detalle is not null)
     {
-        <div class="pr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" @onclick="CerrarDetalle">
-            <div class="pr-modal" style="max-width: 660px;" @onclick:stopPropagation>
+        <div class="pr-modal-backdrop" @onclick="CerrarDetalle">
+            <div class="pr-modal pr-modal--lg"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="detalle-titulo"
+                 @onclick:stopPropagation>
                 <div class="pr-modal__stripe"></div>
 
                 <div class="pr-modal__header">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="pr-tag pr-tag--mono">V-@_detalle.Id</span>
-                            <span class="pr-status-chip @ObtenerClaseChipEstado(_detalle.Estado)">
-                                <span class="dot"></span>
-                                <span>@EtiquetaEstado(_detalle.Estado)</span>
-                            </span>
+                    <div class="pr-modal__header-main">
+                        <div class="pr-modal__icon">
+                            <span class="material-symbols-outlined text-[20px]">@ObtenerIconoVehiculo(_detalle.TipoVehiculo)</span>
                         </div>
-                        <h2 id="detalle-titulo" class="pr-modal__title">Detalle de Unidad</h2>
-                        <p class="pr-modal__subtitle">@_detalle.Marca · @ValorVisible(_detalle.MarcaModelo)</p>
+                        <div class="pr-modal__header-text">
+                            <div class="pr-modal__header-meta">
+                                <span class="pr-tag pr-tag--mono">V-@_detalle.Id</span>
+                                <span class="pr-status-chip @ObtenerClaseChipEstado(_detalle.Estado)">
+                                    <span class="dot"></span>
+                                    <span>@EtiquetaEstado(_detalle.Estado)</span>
+                                </span>
+                            </div>
+                            <h2 id="detalle-titulo" class="pr-modal__title">Detalle de Unidad</h2>
+                            <p class="pr-modal__subtitle">@_detalle.Marca · @ValorVisible(_detalle.MarcaModelo)</p>
+                        </div>
                     </div>
                     <button type="button"
                             class="pr-modal__close-btn"
@@ -563,31 +595,31 @@
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Placa / Matrícula Oficial</label>
-                            <div class="pr-input d-flex align-items-center pr-tnum fw-bold">@_detalle.Patente</div>
+                            <div class="pr-readonly-field pr-tnum fw-bold">@_detalle.Patente</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Categoría de Servicio</label>
-                            <div class="pr-input d-flex align-items-center">@ValorVisible(_detalle.TipoVehiculo)</div>
+                            <div class="pr-readonly-field">@ValorVisible(_detalle.TipoVehiculo)</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Capacidad de Carga</label>
-                            <div class="pr-input d-flex align-items-center">@ValorVisible(_detalle.CapacidadCarga)</div>
+                            <div class="pr-readonly-field">@ValorVisible(_detalle.CapacidadCarga)</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Licencia Habilitante</label>
-                            <div class="pr-input d-flex align-items-center">@ValorVisible(_detalle.Licencia)</div>
+                            <div class="pr-readonly-field">@ValorVisible(_detalle.Licencia)</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Fecha de Fabricación</label>
-                            <div class="pr-input d-flex align-items-center pr-tnum">@FormatearFecha(_detalle.FechaFabricación)</div>
+                            <div class="pr-readonly-field pr-tnum">@FormatearFecha(_detalle.FechaFabricación)</div>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="pr-label">Conductor Asignado</label>
-                            <div class="pr-input d-flex align-items-center">@NombreConductorVisible(_detalle)</div>
+                            <div class="pr-readonly-field">@NombreConductorVisible(_detalle)</div>
                         </div>
                         <div class="col-12">
                             <label class="pr-label">Observaciones Técnicas</label>
-                            <div class="pr-input" style="min-height: 68px; padding-top: 0.5rem;">
+                            <div class="pr-readonly-field pr-readonly-field--multiline">
                                 @(string.IsNullOrWhiteSpace(_detalle.CaracteristicasConductor)
                                     ? "Unidad habilitada para traslados y fletes sin observaciones técnicas adicionales registradas."
                                     : _detalle.CaracteristicasConductor)

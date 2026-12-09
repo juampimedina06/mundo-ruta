@@ -2,7 +2,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="mr-mapa-wrapper @(Compacto ? "mr-mapa-wrapper--compacto" : string.Empty)">
+<div class="mr-mapa-wrapper @(Compacto ? "mr-mapa-wrapper--compacto" : string.Empty) @(string.IsNullOrWhiteSpace(CssClass) ? string.Empty : CssClass)">
     <div class="mr-mapa-canvas-box">
         <div id="@_mapElementId" class="mr-mapa-leaflet" aria-label="Mapa de seguimiento en vivo"></div>
 
@@ -138,6 +138,9 @@
 
     [Parameter]
     public bool Compacto { get; set; }
+
+    [Parameter]
+    public string? CssClass { get; set; }
 
     [Parameter]
     public EventCallback<MetricasRutaGps> OnRutaMetricasActualizadas { get; set; }
@@ -320,6 +323,8 @@
                 _ultimaLonEnviada = lonInicial;
                 _ultimoChoferEnviado = etiquetaUnidad;
                 _ultimoEstadoEnviado = etiquetaEstado;
+
+                await JS.InvokeVoidAsync("mundoRutaMapa.invalidarTamano", _mapElementId);
 
                 // Si llegó una señal GPS o cambió el estado mientras el mapa terminaba de inicializarse, lo aplicamos de inmediato.
                 string estadoActual = EstadosViajeUI.Etiqueta(Estado);

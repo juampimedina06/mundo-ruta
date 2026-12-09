@@ -100,7 +100,7 @@
                 </div>
                 <div class="pr-kpi-body">
                     <div class="pr-kpi-value-row">
-                        <span class="pr-kpi-value pr-tnum" style="font-size: 24px;">@FormatearMonto(MontoTotalPendiente)</span>
+                        <span class="pr-kpi-value pr-kpi-value--sm pr-tnum">@FormatearMonto(MontoTotalPendiente)</span>
                         <span class="pr-kpi-badge pr-kpi-badge--emerald">ARS</span>
                     </div>
                     <div class="pr-kpi-subtext">Tarifa neta estimada liquidable</div>
@@ -195,8 +195,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <span class="small text-muted fw-semibold">Fecha:</span>
                     <input type="date"
-                           class="pr-input"
-                           style="height: 34px; padding: 0 0.5rem; font-size: 12px; width: auto;"
+                           class="pr-input pr-input--compact"
                            value="@_fechaTexto"
                            @onchange="CambiarFecha" />
                 </div>
@@ -343,14 +342,14 @@
                                 <div class="pr-actions-group">
                                     @if (solicitud.YaOferto)
                                     {
-                                        <div class="d-flex flex-column align-items-end gap-1">
+                                        <div class="pr-offer-status">
                                             <span class="pr-status-chip pr-status-chip--asignado">
                                                 <span class="dot"></span>
                                                 <span>Postulado · Esperando al pasajero</span>
                                             </span>
                                             @if (solicitud.MontoOfertadoPorMi.HasValue && solicitud.MontoOfertadoPorMi.Value > 0)
                                             {
-                                                <span class="text-muted" style="font-size: 12px;">
+                                                <span class="text-muted small">
                                                     Tu oferta: <strong class="pr-tnum">@FormatearMonto(solicitud.MontoOfertadoPorMi.Value)</strong>
                                                 </span>
                                             }
@@ -388,27 +387,37 @@
         ViajePrestadorDTO? solicitudActiva = _solicitudes.FirstOrDefault(s => s.Id == _solicitudActivaId.Value);
         if (solicitudActiva is not null)
         {
-            <div class="pr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-flota-titulo" @onclick="CerrarAccion">
-                <div class="pr-modal" style="max-width: 560px; border-radius: 16px; overflow: hidden;" @onclick:stopPropagation>
-                    <!-- Header Oscuro Azul Marino -->
-                    <div class="d-flex align-items-center justify-content-between" style="background-color: #0b1936; color: #ffffff; padding: 1.15rem 1.5rem;">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; border-radius: 10px; background-color: rgba(16, 185, 129, 0.16); color: #10b981;">
+            <div class="pr-modal-backdrop" @onclick="CerrarAccion">
+                <div class="pr-modal pr-modal--md"
+                     role="dialog"
+                     aria-modal="true"
+                     aria-labelledby="modal-flota-titulo"
+                     @onclick:stopPropagation>
+                    <div class="pr-modal__stripe @(_accionActiva == AccionAceptar ? string.Empty : "pr-modal__stripe--navy")"></div>
+
+                    <div class="pr-modal__header">
+                        <div class="pr-modal__header-main">
+                            <div class="pr-modal__icon @(_accionActiva == AccionAceptar ? "pr-modal__icon--emerald" : string.Empty)">
                                 <span class="material-symbols-outlined text-[20px]">local_shipping</span>
                             </div>
-                            <div>
-                                <h2 id="modal-flota-titulo" class="mb-0 fw-bold" style="font-size: 1.05rem; color: #ffffff; font-family: var(--pr-font-display);">
+                            <div class="pr-modal__header-text">
+                                <div class="pr-modal__header-meta">
+                                    <span class="pr-badge-id">#MR-@solicitudActiva.Id</span>
+                                    <span class="pr-tag pr-tag--mono">@solicitudActiva.TipoSolicitud</span>
+                                </div>
+                                <h2 id="modal-flota-titulo" class="pr-modal__title">
                                     @(_accionActiva == AccionAceptar ? "Aceptar y Asignar Flota" : "Contraofertar y Asignar Flota")
                                 </h2>
-                                <div style="font-size: 11px; letter-spacing: 0.05em; color: #94a3b8; font-family: var(--pr-font-mono);">
-                                    SERVICIO #MR-@solicitudActiva.Id
-                                </div>
+                                <p class="pr-modal__subtitle">
+                                    @(_accionActiva == AccionAceptar
+                                        ? "Seleccioná el chofer y la unidad para confirmar tu postulación."
+                                        : "Definí tu nueva tarifa y asigná chofer y vehículo disponibles.")
+                                </p>
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="pr-modal__header-actions">
                             <button type="button"
-                                    class="pr-btn pr-btn--subtle pr-btn--sm"
-                                    style="background: rgba(255,255,255,0.1); color: #ffffff; border: 1px solid rgba(255,255,255,0.2);"
+                                    class="pr-btn pr-btn--outline pr-btn-sm"
                                     title="Seleccionar chofer, vehículo y monto de prueba"
                                     @onclick="() => RellenarAsignacionSimulada(solicitudActiva)">
                                 <span class="material-symbols-outlined text-[16px]">auto_fix_high</span>
@@ -416,7 +425,6 @@
                             </button>
                             <button type="button"
                                     class="pr-modal__close-btn"
-                                    style="color: #cbd5e1;"
                                     aria-label="Cerrar"
                                     disabled="@(_procesandoId == solicitudActiva.Id)"
                                     @onclick="CerrarAccion">
@@ -425,10 +433,10 @@
                         </div>
                     </div>
 
-                    <div class="pr-modal__body d-flex flex-column gap-3" style="padding: 1.5rem;">
+                    <div class="pr-modal__body">
                         @if (_mensajeError && !string.IsNullOrWhiteSpace(_mensaje))
                         {
-                            <div class="pr-alert pr-alert--error mb-0">
+                            <div class="pr-alert pr-alert--error">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="material-symbols-outlined text-[18px]">error</span>
                                     <span>@_mensaje</span>
@@ -437,16 +445,14 @@
                         }
 
                         <!-- Resumen Ruta Solicitada -->
-                        <div class="d-flex align-items-center justify-content-between gap-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.85rem 1rem;">
-                            <div>
-                                <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase;">
-                                    RUTA SOLICITADA
-                                </div>
-                                <div class="fw-bold text-dark" style="font-size: 0.95rem;">
+                        <div class="pr-modal__summary-box">
+                            <div class="pr-modal__summary-info">
+                                <div class="pr-modal__summary-label">Ruta solicitada</div>
+                                <div class="pr-modal__summary-route">
                                     @solicitudActiva.Origen &rarr; @solicitudActiva.Destino
                                 </div>
                             </div>
-                            <div class="fw-bold pr-tnum text-end" style="color: #059669; font-size: 1rem; white-space: nowrap;">
+                            <div class="pr-modal__summary-price pr-tnum">
                                 @FormatearMonto(solicitudActiva.Monto)
                             </div>
                         </div>
@@ -471,14 +477,14 @@
                             <label class="pr-label" for="@("chofer-" + solicitudActiva.Id)">
                                 Seleccionar Chofer Habilitado <span class="required">*</span>
                             </label>
-                            <select id="@("chofer-" + solicitudActiva.Id)" class="pr-input" @bind="_choferSeleccionado">
+                            <select id="@("chofer-" + solicitudActiva.Id)" class="pr-select" @bind="_choferSeleccionado">
                                 <option value="0">Seleccioná un chofer de la nómina...</option>
                                 @foreach (ChoferDTO chofer in _choferes)
                                 {
                                     <option value="@chofer.Id">@chofer.Nombre @chofer.Apellido (Lic: @chofer.Licencia)</option>
                                 }
                             </select>
-                            <div class="text-muted mt-1" style="font-size: 11px;">
+                            <div class="pr-field-hint">
                                 Choferes con documentación y seguro de carga al día.
                             </div>
                         </div>
@@ -487,7 +493,7 @@
                             <label class="pr-label" for="@("vehiculo-" + solicitudActiva.Id)">
                                 Asignar Vehículo de Flota <span class="required">*</span>
                             </label>
-                            <select id="@("vehiculo-" + solicitudActiva.Id)" class="pr-input" @bind="_vehiculoSeleccionado">
+                            <select id="@("vehiculo-" + solicitudActiva.Id)" class="pr-select" @bind="_vehiculoSeleccionado">
                                 <option value="0">Seleccioná una unidad habilitada...</option>
                                 @foreach (VehiculoDTO vehiculo in _vehiculos)
                                 {
@@ -496,15 +502,15 @@
                             </select>
                         </div>
 
-                        <div class="d-flex align-items-start gap-2" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 0.75rem 1rem; color: #065f46; font-size: 12.5px;">
-                            <span class="material-symbols-outlined text-[18px]" style="color: #059669; margin-top: 1px;">notifications_active</span>
+                        <div class="pr-modal__alert-box pr-modal__alert-box--emerald">
+                            <span class="material-symbols-outlined text-[18px]">notifications_active</span>
                             <span>
                                 Al confirmar, se enviará la propuesta al solicitante en tiempo real con el chofer y vehículo seleccionados.
                             </span>
                         </div>
                     </div>
 
-                    <div class="pr-modal__footer" style="padding: 1rem 1.5rem; background-color: #ffffff; border-top: 1px solid #e2e8f0;">
+                    <div class="pr-modal__footer">
                         <button type="button"
                                 class="pr-btn pr-btn--subtle"
                                 disabled="@(_procesandoId == solicitudActiva.Id)"
@@ -512,7 +518,7 @@
                             Cancelar
                         </button>
                         <button type="button"
-                                class="pr-btn pr-btn--navy"
+                                class="pr-btn @(_accionActiva == AccionAceptar ? "pr-btn--emerald" : "pr-btn--navy")"
                                 disabled="@(_procesandoId == solicitudActiva.Id)"
                                 @onclick="() => ConfirmarAsync(solicitudActiva)">
                             @if (_procesandoId == solicitudActiva.Id)
