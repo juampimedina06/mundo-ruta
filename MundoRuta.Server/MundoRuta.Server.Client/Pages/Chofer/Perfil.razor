@@ -20,23 +20,12 @@
                     <span>/</span>
                     <span style="color: var(--cn-primary-bright); font-weight: 600;">Mi Perfil Operativo</span>
                 </div>
-                <h1 class="cn-display mb-1" style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em;">
+                <h1 class="cn-display cn-editorial-title mb-1">
                     Mi Perfil de Conductor
                 </h1>
                 <p class="mb-0" style="font-size: 14px; color: var(--cn-on-surface-variant);">
                     Información profesional, habilitación, reputación y datos de contacto.
                 </p>
-            </div>
-
-            <div class="cn-tab-switch">
-                <a href="/chofer/historial" class="cn-tab-switch__item">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">history</span>
-                    <span>Historial de Viajes</span>
-                </a>
-                <a href="/chofer/perfil" class="cn-tab-switch__item cn-tab-switch__item--active">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">badge</span>
-                    <span>Mi Perfil Operativo</span>
-                </a>
             </div>
         </div>
 
@@ -75,17 +64,29 @@
             <div class="cn-profile-grid">
                 <!-- Columna Izquierda (4/12): Tarjeta de Identidad y Reputación -->
                 <div class="cn-card p-4 d-flex flex-column align-items-center text-center position-relative overflow-hidden">
-                    <div class="cn-avatar-ring mb-3">
-                        @if (!string.IsNullOrWhiteSpace(_perfil.FotoPerfil))
-                        {
-                            <img src="@_perfil.FotoPerfil" alt="Foto Conductor" />
-                        }
-                        else
-                        {
-                            <div class="cn-avatar-ring__fallback">
-                                @(_perfil.Nombre.FirstOrDefault())
+                    <div class="cn-avatar-wrap mb-3">
+                        <div class="cn-avatar-ring">
+                            <div class="cn-avatar-ring__inner">
+                                @if (MostrarImagenAvatar)
+                                {
+                                    <img @key="FotoPreviewActual"
+                                         src="@FotoPreviewActual"
+                                         alt=""
+                                         class="cn-avatar-ring__img"
+                                         @onload="AlCargarFoto"
+                                         @onerror="AlFallarFoto" />
+                                }
+                                else
+                                {
+                                    <div class="cn-avatar-ring__fallback">
+                                        @ObtenerIniciales(_perfil.Nombre, _perfil.Apellido)
+                                    </div>
+                                }
                             </div>
-                        }
+                        </div>
+                        <label for="chofer-foto-upload" class="cn-avatar-edit-btn" title="Cambiar foto de perfil">
+                            <span class="material-symbols-outlined" style="font-size: 16px;">photo_camera</span>
+                        </label>
                     </div>
 
                     <h2 class="cn-display mb-1" style="font-size: 21px; font-weight: 800;">
@@ -174,9 +175,66 @@
                             <input type="text" class="cn-input" value="@_perfil.Empresa" disabled />
                         </div>
 
-                        <div class="cn-form-span-2 d-flex flex-column gap-1">
-                            <label class="cn-label-caps">URL de Foto de Perfil</label>
-                            <input type="text" class="cn-input" placeholder="https://ejemplo.com/mifoto.jpg" @bind="_editarDto.FotoPerfil" />
+                        <div class="cn-form-span-2 d-flex flex-column gap-2">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <label class="cn-label-caps mb-0">Foto de Perfil</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <InputFile id="chofer-foto-upload"
+                                               class="visually-hidden"
+                                               accept="image/jpeg,image/png,image/webp"
+                                               OnChange="AlSeleccionarFotoAsync" />
+                                    <label for="chofer-foto-upload" class="cn-photo-btn">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">upload</span>
+                                        <span>@(_procesandoFoto ? "Procesando..." : "Subir desde dispositivo")</span>
+                                    </label>
+                                    @if (!string.IsNullOrWhiteSpace(_editarDto.FotoPerfil))
+                                    {
+                                        <button type="button" class="cn-photo-btn cn-photo-btn--danger" @onclick="QuitarFoto">
+                                            <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+                                            <span>Quitar</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (EsImagenLocal(_editarDto.FotoPerfil))
+                            {
+                                <div class="cn-photo-local-pill">
+                                    <span class="material-symbols-outlined" style="font-size: 18px; color: var(--cn-secondary);">check_circle</span>
+                                    <span>Imagen seleccionada desde tu dispositivo. Guardá los cambios para aplicarla.</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <input type="url"
+                                       class="cn-input @(_fotoError ? "cn-input--invalid" : string.Empty)"
+                                       placeholder="O pegá un enlace directo a una imagen (https://.../foto.jpg)"
+                                       @bind="_fotoUrlInput"
+                                       @bind:event="oninput"
+                                       @bind:after="AlCambiarUrlFoto" />
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(_errorFotoArchivo))
+                            {
+                                <div class="cn-photo-hint cn-photo-hint--error">
+                                    <span class="material-symbols-outlined" style="font-size: 15px;">error</span>
+                                    <span>@_errorFotoArchivo</span>
+                                </div>
+                            }
+                            else if (_fotoError)
+                            {
+                                <div class="cn-photo-hint cn-photo-hint--error">
+                                    <span class="material-symbols-outlined" style="font-size: 15px;">broken_image</span>
+                                    <span>No se pudo cargar esa URL como imagen. Usá un enlace directo (.jpg, .png, .webp) o subí una foto desde tu dispositivo.</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="cn-photo-hint">
+                                    <span class="material-symbols-outlined" style="font-size: 15px;">info</span>
+                                    <span>Podés subir una imagen JPG, PNG o WebP (se ajusta automáticamente) o pegar un enlace directo.</span>
+                                </div>
+                            }
                         </div>
 
                         <div class="cn-form-span-2 d-flex flex-column gap-1">
@@ -200,7 +258,7 @@
                         </div>
                     </div>
 
-                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-3 pt-3" style="border-top: 1px solid var(--cn-surface-highest);">
+                    <div class="cn-profile-actions pt-3" style="border-top: 1px solid var(--cn-surface-highest);">
                         <button type="button" class="cn-btn cn-btn--ghost" @onclick="CargarPerfilAsync" disabled="@_guardando">
                             Recargar
                         </button>
@@ -217,12 +275,25 @@
 </RoleGuard>
 
 @code {
+    private const long MaxArchivoEntradaBytes = 5 * 1024 * 1024;
+    private const long MaxImagenRedimensionadaBytes = 512 * 1024;
+
     private bool _cargando = true;
     private bool _guardando;
+    private bool _procesandoFoto;
+    private bool _fotoError;
+    private string? _errorFotoArchivo;
     private string? _mensajeExito;
     private string? _mensajeError;
+    private string _fotoUrlInput = string.Empty;
     private ChoferPerfilDTO? _perfil;
     private ActualizarPerfilDTO _editarDto = new();
+
+    private string? FotoPreviewActual =>
+        string.IsNullOrWhiteSpace(_editarDto.FotoPerfil) ? null : _editarDto.FotoPerfil.Trim();
+
+    private bool MostrarImagenAvatar =>
+        !string.IsNullOrWhiteSpace(FotoPreviewActual) && !_fotoError && EsOrigenImagenPosible(FotoPreviewActual);
 
     protected override async Task OnInitializedAsync()
     {
@@ -233,6 +304,8 @@
     {
         _cargando = true;
         _mensajeError = null;
+        _errorFotoArchivo = null;
+        _fotoError = false;
         try
         {
             var resp = await ChoferServicio.ObtenerPerfilAsync(Sesion.Id);
@@ -244,8 +317,11 @@
                     Nombre = _perfil.Nombre,
                     Apellido = _perfil.Apellido,
                     Telefono = _perfil.Telefono,
-                    FotoPerfil = _perfil.FotoPerfil
+                    FotoPerfil = _perfil.FotoPerfil ?? string.Empty
                 };
+                _fotoUrlInput = EsImagenLocal(_perfil.FotoPerfil)
+                    ? string.Empty
+                    : (_perfil.FotoPerfil ?? string.Empty);
             }
             else
             {
@@ -262,12 +338,88 @@
         }
     }
 
+    private void AlCambiarUrlFoto()
+    {
+        _errorFotoArchivo = null;
+        _fotoError = false;
+        _editarDto.FotoPerfil = _fotoUrlInput.Trim();
+    }
+
+    private void AlCargarFoto()
+    {
+        _fotoError = false;
+    }
+
+    private void AlFallarFoto()
+    {
+        _fotoError = true;
+    }
+
+    private void QuitarFoto()
+    {
+        _editarDto.FotoPerfil = string.Empty;
+        _fotoUrlInput = string.Empty;
+        _fotoError = false;
+        _errorFotoArchivo = null;
+    }
+
+    private async Task AlSeleccionarFotoAsync(InputFileChangeEventArgs e)
+    {
+        _errorFotoArchivo = null;
+        _fotoError = false;
+
+        IBrowserFile? archivo = e.File;
+        if (archivo is null)
+        {
+            return;
+        }
+
+        if (archivo.Size > MaxArchivoEntradaBytes)
+        {
+            _errorFotoArchivo = "La imagen supera los 5 MB. Elegí un archivo más liviano.";
+            return;
+        }
+
+        if (!archivo.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            _errorFotoArchivo = "El archivo seleccionado no es una imagen válida (usá JPG, PNG o WebP).";
+            return;
+        }
+
+        _procesandoFoto = true;
+        try
+        {
+            IBrowserFile redimensionada = await archivo.RequestImageFileAsync("image/jpeg", 240, 240);
+            await using Stream stream = redimensionada.OpenReadStream(MaxImagenRedimensionadaBytes);
+            using MemoryStream ms = new();
+            await stream.CopyToAsync(ms);
+
+            string base64 = Convert.ToBase64String(ms.ToArray());
+            _editarDto.FotoPerfil = $"data:image/jpeg;base64,{base64}";
+            _fotoUrlInput = string.Empty;
+        }
+        catch
+        {
+            _errorFotoArchivo = "No se pudo procesar esa imagen. Probá con otro archivo JPG o PNG.";
+        }
+        finally
+        {
+            _procesandoFoto = false;
+        }
+    }
+
     private async Task GuardarCambiosAsync()
     {
-        _guardando = true;
         _mensajeExito = null;
         _mensajeError = null;
 
+        if (!string.IsNullOrWhiteSpace(_editarDto.FotoPerfil) && (_fotoError || !EsOrigenImagenPosible(_editarDto.FotoPerfil)))
+        {
+            _mensajeError = "La URL de foto ingresada no es una imagen válida. Corregila, subí una foto desde tu dispositivo o hacé clic en Quitar.";
+            return;
+        }
+
+        _guardando = true;
         try
         {
             var resp = await ChoferServicio.ActualizarPerfilAsync(Sesion.Id, _editarDto);
@@ -289,5 +441,37 @@
         {
             _guardando = false;
         }
+    }
+
+    private static bool EsImagenLocal(string? valor) =>
+        !string.IsNullOrWhiteSpace(valor) && valor.Trim().StartsWith("data:image/", StringComparison.OrdinalIgnoreCase);
+
+    private static bool EsOrigenImagenPosible(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return false;
+        }
+
+        string limpia = valor.Trim();
+        if (limpia.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase) || limpia.StartsWith('/'))
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(limpia, UriKind.Absolute, out Uri? uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private static string ObtenerIniciales(string? nombre, string? apellido)
+    {
+        char primera = string.IsNullOrWhiteSpace(nombre) ? 'C' : char.ToUpperInvariant(nombre.Trim()[0]);
+        if (string.IsNullOrWhiteSpace(apellido))
+        {
+            return primera.ToString();
+        }
+
+        char segunda = char.ToUpperInvariant(apellido.Trim()[0]);
+        return string.Concat(primera, segunda);
     }
 }

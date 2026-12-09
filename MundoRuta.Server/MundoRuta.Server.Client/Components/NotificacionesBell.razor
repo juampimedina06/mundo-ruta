@@ -6,11 +6,11 @@
 
 <div class="mr-bell">
     <button type="button"
-            class="mr-bell__boton"
+            class="mr-bell__boton @(_animando ? "mr-bell__boton--sonando" : string.Empty)"
             @onclick="AlternarDropdown"
             aria-label="Notificaciones"
             aria-expanded="@_dropdownAbierto">
-        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        <span class="material-symbols-outlined mr-bell__icono" aria-hidden="true">notifications</span>
         @if (_noLeidas > 0)
         {
             <span class="mr-bell__badge" aria-label="@(_noLeidas.ToString() + " notificaciones sin leer")">@_noLeidas</span>
@@ -64,6 +64,9 @@
     private int _noLeidas;
     private bool _dropdownAbierto;
     private bool _marcando;
+    private bool _animando;
+    private bool _desechado;
+    private CancellationTokenSource? _animacionCts;
 
     protected override async Task OnInitializedAsync()
     {
@@ -99,6 +102,7 @@
             _notificaciones.Insert(0, notificacion);
             ActualizarContador();
             StateHasChanged();
+            _ = DispararAnimacionAsync();
         });
     }
 
@@ -124,6 +128,69 @@
     private void AlternarDropdown()
     {
         _dropdownAbierto = !_dropdownAbierto;
+        _ = DispararAnimacionAsync();
+    }
+
+    private async Task DispararAnimacionAsync()
+    {
+        if (_desechado)
+        {
+            return;
+        }
+
+        CancelarAnimacionPendiente();
+
+        CancellationTokenSource cts = new CancellationTokenSource();
+        CancellationToken token = cts.Token;
+        _animacionCts = cts;
+
+        try
+        {
+            if (_animando)
+            {
+                _animando = false;
+                await InvokeAsync(StateHasChanged);
+                await Task.Delay(20, token);
+            }
+
+            _animando = true;
+            await InvokeAsync(StateHasChanged);
+
+            await Task.Delay(620, token);
+
+            if (!token.IsCancellationRequested && !_desechado)
+            {
+                _animando = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private void CancelarAnimacionPendiente()
+    {
+        if (_animacionCts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _animacionCts.Cancel();
+            _animacionCts.Dispose();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _animacionCts = null;
+        }
     }
 
     private void CerrarDropdown()
@@ -195,6 +262,8 @@
 
     public ValueTask DisposeAsync()
     {
+        _desechado = true;
+        CancelarAnimacionPendiente();
         Sesion.CambioSesion -= AlCambiarSesion;
         Hub.NuevaNotificacionRecibida -= AlRecibirNotificacion;
         return ValueTask.CompletedTask;

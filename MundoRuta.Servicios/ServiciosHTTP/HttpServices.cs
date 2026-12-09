@@ -1,9 +1,12 @@
 ﻿using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 
 namespace MundoRuta.Servicios.ServiciosHTTP
 {
     public class HttpServices : IHttpServices
     {
+        private static readonly JsonSerializerOptions OpcionesJsonWeb = new(JsonSerializerDefaults.Web);
         private readonly HttpClient http;
 
         public HttpServices(HttpClient http)
@@ -95,7 +98,8 @@ namespace MundoRuta.Servicios.ServiciosHTTP
         {
             try
             {
-                HttpResponseMessage response = await http.PutAsJsonAsync(url, request);
+                using StringContent contenido = new(JsonSerializer.Serialize(request, OpcionesJsonWeb), Encoding.UTF8, "application/json");
+                HttpResponseMessage response = await http.PutAsync(url, contenido);
                 if (!response.IsSuccessStatusCode)
                 {
                     return new HttpResp<TResponse>(default, true, response, null);
@@ -133,7 +137,8 @@ namespace MundoRuta.Servicios.ServiciosHTTP
         {
             try
             {
-                HttpResponseMessage response = await http.PutAsJsonAsync(url, request);
+                using StringContent contenido = new(JsonSerializer.Serialize(request, OpcionesJsonWeb), Encoding.UTF8, "application/json");
+                HttpResponseMessage response = await http.PutAsync(url, contenido);
                 if (!response.IsSuccessStatusCode)
                 {
                     return new HttpResp<object>(default, true, response, null);

@@ -45,58 +45,17 @@
 .cn-map-topbar {
     position: absolute;
     top: 1rem;
-    left: 22.5rem;
     right: 1rem;
     z-index: 25;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.65rem;
-    flex-wrap: wrap;
     pointer-events: none;
 }
 
-.cn-map-search {
-    pointer-events: auto;
-    flex: 1;
-    min-width: 240px;
-    max-width: 480px;
-    background: rgba(23, 30, 55, 0.9);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    padding: 0.55rem 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    box-shadow: 0 12px 32px -4px rgba(5, 13, 37, 0.75);
-}
-
-.cn-map-search input {
-    width: 100%;
-    background: transparent;
-    border: none;
-    color: var(--cn-text-white);
-    font-size: 13.5px;
-}
-
-.cn-map-search input:focus {
-    outline: none;
-}
-
-.cn-map-search input::placeholder {
-    color: var(--cn-outline);
-}
-
-.cn-map-pills {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
-}
-
 .cn-map-pill {
+    pointer-events: auto;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -124,7 +83,7 @@
 /* Right floating surge / status card */
 .cn-map-surge {
     position: absolute;
-    top: 5.25rem;
+    top: 4.35rem;
     right: 1rem;
     z-index: 20;
     max-width: 290px;
@@ -186,12 +145,23 @@
     flex-shrink: 0;
 }
 
-.cn-avatar-box img,
-.cn-avatar-box__fallback {
+.cn-avatar-box img {
     width: 52px;
     height: 52px;
     border-radius: 14px;
     object-fit: cover;
+    object-position: center 20%;
+    display: block;
+    background: var(--cn-surface-high);
+    border: 1px solid rgba(173, 198, 255, 0.25);
+    font-size: 0;
+    color: transparent;
+}
+
+.cn-avatar-box__fallback {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
     background: var(--cn-surface-high);
     border: 1px solid rgba(173, 198, 255, 0.25);
     display: flex;
@@ -257,7 +227,7 @@
 
 .cn-kpi-mini-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.45rem;
 }
 
@@ -270,6 +240,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .cn-dispatch-card {
@@ -340,25 +312,6 @@
     background: var(--cn-surface-high);
 }
 
-/* Bottom center telemetry pill */
-.cn-bottom-telemetry {
-    position: absolute;
-    bottom: 1.25rem;
-    left: 55%;
-    transform: translateX(-50%);
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.6rem 1.25rem;
-    border-radius: 9999px;
-    background: rgba(19, 26, 51, 0.9);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-    white-space: nowrap;
-}
-
 .cn-vehicle-beacon-pill {
     position: absolute;
     top: 43%;
@@ -384,25 +337,36 @@
     }
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1023px) {
     .cn-map-stage {
         min-height: auto;
         overflow: visible;
     }
 
     .cn-map-canvas {
-        height: 310px;
-        min-height: 310px;
+        height: 62dvh;
+        min-height: 400px;
+        max-height: 600px;
     }
 
     .cn-map-topbar {
-        left: 1rem;
-        right: 1rem;
+        top: 0.75rem;
+        right: 0.75rem;
     }
 
-    .cn-map-pills,
-    .cn-bottom-telemetry {
-        display: none;
+    .cn-map-controls {
+        bottom: 0.85rem;
+        right: 0.75rem;
+    }
+
+    .cn-map-ctrl-btn {
+        width: 42px;
+        height: 42px;
+    }
+
+    .cn-map-zoom-stack button {
+        width: 42px;
+        height: 38px;
     }
 
     .cn-vehicle-beacon-pill {
@@ -413,7 +377,36 @@
     .cn-cockpit-overlay {
         position: static;
         width: 100%;
-        padding: 1rem;
+        padding: 0.75rem 0.75rem calc(5.25rem + env(safe-area-inset-bottom, 0px));
         pointer-events: auto;
+    }
+
+    .cn-cockpit-stack {
+        overflow-y: visible;
+        padding-right: 0;
+        gap: 0.65rem;
+    }
+
+    /* En celular, el viaje asignado aparece primero apenas debajo del mapa */
+    .cn-dispatch-card {
+        order: -1;
+    }
+}
+
+@media (max-width: 420px) {
+    .cn-map-pill {
+        padding: 0.45rem 0.7rem;
+        font-size: 11.5px;
+    }
+
+    .cn-kpi-mini-tile {
+        padding: 0.5rem 0.25rem;
+    }
+
+    .cn-kpi-mini-tile .cn-tnum {
+        font-size: 14px !important;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }

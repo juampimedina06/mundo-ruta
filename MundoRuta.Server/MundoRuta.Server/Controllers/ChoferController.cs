@@ -286,6 +286,7 @@ namespace MundoRuta.Server.Controllers
 
         // PUT {choferId}/perfil: actualiza datos personales de forma segura
         [HttpPut("{choferId}/perfil")]
+        [RequestSizeLimit(10_485_760)]
         public async Task<ActionResult> ActualizarPerfil(int choferId, [FromBody] ActualizarPerfilDTO dto)
         {
             Chofer? chofer = await ResolverChoferAsync(choferId);
@@ -297,7 +298,12 @@ namespace MundoRuta.Server.Controllers
             if (!string.IsNullOrEmpty(dto.Nombre)) chofer.Nombre = dto.Nombre;
             if (!string.IsNullOrEmpty(dto.Apellido)) chofer.Apellido = dto.Apellido;
             if (!string.IsNullOrEmpty(dto.Telefono)) chofer.Telefono = dto.Telefono;
-            if (!string.IsNullOrEmpty(dto.FotoPerfil)) chofer.FotoPerfil = dto.FotoPerfil;
+            if (dto.FotoPerfil is not null)
+            {
+                chofer.FotoPerfil = string.IsNullOrWhiteSpace(dto.FotoPerfil)
+                    ? null
+                    : dto.FotoPerfil.Trim();
+            }
 
             await _context.SaveChangesAsync();
 

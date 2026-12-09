@@ -78,6 +78,33 @@
     flex-shrink: 0;
 }
 
+.cn-nav-hud__turn-icon {
+    font-size: 24px;
+}
+
+.cn-nav-hud__title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cn-text-white);
+}
+
+.cn-nav-hud__sub {
+    font-size: 12px;
+    color: var(--cn-on-surface-variant);
+    max-width: 360px;
+}
+
+.cn-nav-hud__state {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cn-amber-bright);
+    line-height: 1.1;
+}
+
+.cn-nav-tele-pill--route {
+    max-width: 280px;
+}
+
 .cn-nav-bottom-pills {
     position: absolute;
     bottom: 1rem;
@@ -365,20 +392,211 @@
     gap: 0.6rem;
 }
 
+.cn-chat-row {
+    max-width: 78%;
+    display: flex;
+    flex-direction: column;
+}
+
+.cn-chat-row--mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.cn-chat-row--other {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.cn-chat-send-btn {
+    min-height: 44px;
+    padding: 0 1.1rem;
+    flex-shrink: 0;
+}
+
 @media (max-width: 991px) {
     .cn-viaje-grid {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .cn-viaje-left {
+        display: contents;
+    }
+
+    /* En celular: Mapa -> Panel de control y acciones -> Stepper -> Chat */
+    .cn-nav-map-card {
+        order: 1;
+        min-height: 58dvh;
+    }
+
+    .cn-viaje-right {
+        order: 2;
+    }
+
+    .cn-stepper-card {
+        order: 3;
+    }
+
+    .cn-chat-card {
+        order: 4;
     }
 
     .cn-nav-map-canvas {
-        height: 320px;
-    }
-
-    .cn-nav-map-card {
-        min-height: 320px;
+        height: 58dvh;
+        min-height: 390px;
+        max-height: 580px;
     }
 
     .cn-stepper {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.35rem;
+    }
+
+    .cn-step {
+        padding: 0.55rem 0.25rem;
+    }
+
+    .cn-step__label {
+        font-size: 10px;
+        line-height: 1.15;
+    }
+}
+
+@media (max-width: 640px) {
+    .cn-viaje-wrapper {
+        padding: 0.55rem 0.55rem calc(2rem + env(safe-area-inset-bottom, 0px));
+        gap: 0.85rem;
+    }
+
+    .cn-nav-map-card {
+        min-height: 60dvh;
+        border-radius: 14px;
+    }
+
+    .cn-nav-map-canvas {
+        height: 60dvh;
+        min-height: 400px;
+        max-height: 560px;
+    }
+
+    .cn-nav-hud {
+        top: 0.6rem;
+        left: 0.6rem;
+        right: 0.6rem;
+        gap: 0.45rem;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cn-nav-hud__card {
+        padding: 0.5rem 0.7rem;
+        border-radius: 11px;
+    }
+
+    .cn-nav-hud__turn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+
+    .cn-nav-hud__turn-icon {
+        font-size: 19px;
+    }
+
+    .cn-nav-hud__title {
+        font-size: 13.5px;
+    }
+
+    .cn-nav-hud__sub {
+        display: none;
+    }
+
+    .cn-nav-hud__right {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between;
+        gap: 0.4rem !important;
+    }
+
+    .cn-nav-hud__state {
+        font-size: 12px;
+    }
+
+    .cn-nav-hud__gps {
+        max-width: 58%;
+        font-size: 10.5px !important;
+    }
+
+    .cn-nav-bottom-pills {
+        bottom: 0.6rem;
+        left: 0.6rem;
+        right: 0.6rem;
+    }
+
+    .cn-nav-tele-pill {
+        padding: 0.32rem 0.6rem;
+        font-size: 11px;
+        border-radius: 8px;
+    }
+
+    .cn-nav-tele-pill--route {
+        max-width: 100%;
+    }
+
+    .cn-viaje-control-card {
+        padding: 1rem !important;
+    }
+
+    .cn-fare-pill {
+        flex-wrap: wrap;
+        padding: 0.75rem 0.85rem;
+    }
+
+    .cn-phase-tab {
+        font-size: 10px;
+        padding: 0.42rem 0.25rem;
+    }
+
+    .cn-step__num {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+    }
+
+    .cn-step__label {
+        font-size: 9.5px;
+    }
+
+    .cn-star-btn {
+        min-width: 40px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cn-chat-messages {
+        min-height: 190px;
+        max-height: 280px;
+        padding: 0.8rem 0.85rem;
+    }
+
+    .cn-chat-row {
+        max-width: 88%;
+    }
+
+    .cn-chat-input-bar {
+        padding: 0.65rem 0.75rem;
+        gap: 0.45rem;
+    }
+
+    .cn-chat-send-btn {
+        padding: 0 0.85rem;
+    }
+
+    .cn-chat-send-label {
+        display: none;
     }
 }
