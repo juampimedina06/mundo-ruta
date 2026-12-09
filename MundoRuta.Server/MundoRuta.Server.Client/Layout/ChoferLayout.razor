@@ -21,51 +21,44 @@
             }
 
             <aside class="cn-sidebar @(_menuMovilAbierto ? "cn-sidebar--open" : string.Empty)">
-                <div>
-                    <a href="/chofer/home" class="cn-sidebar__brand" @onclick="CerrarMenuMovil">
-                        <div class="cn-sidebar__logo">
-                            <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
-                        </div>
-                        <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
-                    </a>
-
-                    <div class="cn-sidebar__online">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="cn-pulse-dot cn-pulse-dot--emerald"></span>
-                            <span class="cn-display" style="font-size: 12px; font-weight: 700; color: var(--cn-secondary); letter-spacing: 0.04em;">EN LÍNEA</span>
-                        </div>
-                        <span class="cn-label-caps" style="color: var(--cn-on-surface-variant);">WS ACTIVO</span>
+                <div class="cn-sidebar__top">
+                    <div class="cn-sidebar__brand-row">
+                        <a href="/chofer/home" class="cn-sidebar__brand" @onclick="CerrarMenuMovil">
+                            <div class="cn-sidebar__logo">
+                                <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
+                            </div>
+                            <div class="cn-sidebar__brand-copy">
+                                <span class="cn-sidebar__brand-name">MUNDO RUTA</span>
+                                <span class="cn-sidebar__brand-sub">Cabina Chofer</span>
+                            </div>
+                        </a>
+                        <button type="button"
+                                class="cn-icon-btn cn-sidebar__close-btn"
+                                aria-label="Cerrar menú"
+                                @onclick="CerrarMenuMovil">
+                            <span class="material-symbols-outlined" style="font-size: 20px;">close</span>
+                        </button>
                     </div>
 
-                    <nav class="cn-sidebar__nav">
+                    <div class="cn-sidebar__section-label">Navegación</div>
+                    <nav class="cn-sidebar__nav" aria-label="Navegación de cabina">
                         <NavLink class="cn-sidebar__link" href="/chofer/home" Match="NavLinkMatch.All" @onclick="CerrarMenuMovil">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">navigation</span>
+                            <span class="material-symbols-outlined cn-sidebar__link-icon">navigation</span>
                             <span>Mapa en Vivo</span>
                         </NavLink>
                         <NavLink class="cn-sidebar__link" href="/chofer/historial" Match="NavLinkMatch.Prefix" @onclick="CerrarMenuMovil">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">route</span>
+                            <span class="material-symbols-outlined cn-sidebar__link-icon">route</span>
                             <span>Historial de Viajes</span>
                         </NavLink>
                         <NavLink class="cn-sidebar__link" href="/chofer/perfil" Match="NavLinkMatch.Prefix" @onclick="CerrarMenuMovil">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">badge</span>
+                            <span class="material-symbols-outlined cn-sidebar__link-icon">badge</span>
                             <span>Mi Perfil</span>
                         </NavLink>
                     </nav>
                 </div>
 
                 <div class="cn-sidebar__footer">
-                    <div class="cn-sidebar__vehicle">
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="cn-label-caps">Unidad en Servicio</span>
-                            <span class="cn-label-caps" style="color: var(--cn-secondary);">OK</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2" style="color: var(--cn-text-white); font-size: 13px; font-weight: 600;">
-                            <span class="material-symbols-outlined" style="font-size: 18px; color: var(--cn-primary);">airport_shuttle</span>
-                            <span class="text-truncate">@(Sesion.Nombre ?? "Conductor Activo")</span>
-                        </div>
-                    </div>
-
-                    <button type="button" class="cn-btn cn-btn--danger-ghost w-100" style="padding: 0.55rem 0.9rem; font-size: 13px;" @onclick="CerrarSesion">
+                    <button type="button" class="cn-sidebar__logout w-100" @onclick="CerrarSesion">
                         <span class="material-symbols-outlined" style="font-size: 18px;">logout</span>
                         <span>Cerrar sesión</span>
                     </button>
@@ -74,16 +67,15 @@
 
             <div class="cn-cockpit-main">
                 <header class="cn-cockpit-header">
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                         <button type="button" class="cn-icon-btn cn-mobile-menu-btn" aria-label="Abrir menú" @onclick="AlternarMenuMovil">
                             <span class="material-symbols-outlined" style="font-size: 20px;">menu</span>
                         </button>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="cn-label-caps">Cabina:</span>
-                            <span class="cn-display" style="font-size: 13px; font-weight: 700; color: var(--cn-text-white);">Operación en Vivo</span>
-                            <span class="cn-chip cn-chip--sky d-none d-sm-inline-flex">Tiempo Real</span>
-                        </div>
-                        <div class="d-none lg-flex align-items-center gap-3 ps-3 d-none d-lg-flex" style="border-left: 1px solid var(--cn-border-hairline);">
+                        <a href="/chofer/home" class="cn-mobile-header-brand d-lg-none">
+                            <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-mobile-header-brand__img" />
+                            <span class="cn-sidebar__brand-name" style="font-size: 14px;">MUNDO RUTA</span>
+                        </a>
+                        <div class="d-none d-lg-flex align-items-center gap-3">
                             <span class="d-inline-flex align-items-center gap-1 cn-label-caps" style="color: var(--cn-secondary);">
                                 <span class="material-symbols-outlined" style="font-size: 16px;">satellite_alt</span>
                                 GPS Óptimo
@@ -95,7 +87,7 @@
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
                         <NotificacionesBell />
 
                         <div class="d-none d-sm-flex flex-column text-end" style="line-height: 1.15;">
@@ -110,22 +102,40 @@
                 <main class="flex-grow-1 d-flex flex-column">
                     @Body
                 </main>
+
+                <nav class="cn-mobile-bottom-nav" aria-label="Navegación móvil del conductor">
+                    <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/home" Match="NavLinkMatch.All">
+                        <span class="material-symbols-outlined">navigation</span>
+                        <span>Mapa</span>
+                    </NavLink>
+                    <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/historial" Match="NavLinkMatch.Prefix">
+                        <span class="material-symbols-outlined">route</span>
+                        <span>Historial</span>
+                    </NavLink>
+                    <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/perfil" Match="NavLinkMatch.Prefix">
+                        <span class="material-symbols-outlined">badge</span>
+                        <span>Mi Perfil</span>
+                    </NavLink>
+                </nav>
             </div>
         </div>
     }
     else if (EsViajeActivo)
     {
-        <header class="cn-topbar" style="background: rgba(10, 18, 42, 0.94); border-bottom-color: rgba(255, 255, 255, 0.09);">
-            <div class="cn-topbar__inner">
-                <div class="d-flex align-items-center gap-3 flex-wrap">
+        <header class="cn-topbar" style="background: rgba(10, 18, 42, 0.95); border-bottom-color: rgba(255, 255, 255, 0.09);">
+            <div class="cn-topbar__inner cn-topbar__inner--compact">
+                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                     <a href="/chofer/home" class="cn-brand">
                         <div class="cn-sidebar__logo">
                             <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
                         </div>
-                        <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
+                        <div class="cn-sidebar__brand-copy">
+                            <span class="cn-sidebar__brand-name">MUNDO RUTA</span>
+                            <span class="cn-sidebar__brand-sub d-none d-sm-block">Cabina Chofer</span>
+                        </div>
                     </a>
 
-                    <span class="cn-status-pill cn-status-pill--emerald d-none d-sm-inline-flex">
+                    <span class="cn-status-pill cn-status-pill--emerald d-none d-md-inline-flex">
                         <span class="cn-pulse-dot cn-pulse-dot--emerald"></span>
                         <span>En Operación</span>
                     </span>
@@ -134,7 +144,7 @@
                 <div class="cn-topbar__right">
                     <NotificacionesBell />
 
-                    <a href="/chofer/home" class="cn-btn cn-btn--ghost" style="padding: 0.45rem 0.85rem; font-size: 12px;">
+                    <a href="/chofer/home" class="cn-btn cn-btn--ghost cn-topbar__back-btn">
                         <span class="material-symbols-outlined" style="font-size: 17px;">arrow_back</span>
                         <span>Cabina</span>
                     </a>
@@ -143,11 +153,11 @@
                         <span>Historial</span>
                     </a>
 
-                    <div class="cn-driver-chip">
+                    <div class="cn-driver-chip d-none d-sm-flex">
                         <div class="cn-driver-chip__avatar" style="border-color: rgba(254, 179, 0, 0.45); color: var(--cn-amber);">
                             @ObtenerInicial(Sesion.Nombre)
                         </div>
-                        <div class="d-none d-sm-flex flex-column">
+                        <div class="d-none d-md-flex flex-column">
                             <span class="cn-driver-chip__name">@(Sesion.Nombre ?? "Chofer Conectado")</span>
                         </div>
                     </div>
@@ -171,10 +181,13 @@
                     <div class="cn-sidebar__logo">
                         <img src="/img/logo-mr.png" alt="Mundo Ruta" class="cn-sidebar__logo-img" />
                     </div>
-                    <span class="cn-display" style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--cn-text-white);">MUNDO RUTA</span>
+                    <div class="cn-sidebar__brand-copy">
+                        <span class="cn-sidebar__brand-name">MUNDO RUTA</span>
+                        <span class="cn-sidebar__brand-sub d-none d-sm-block">Cabina Chofer</span>
+                    </div>
                 </a>
 
-                <nav class="cn-pill-nav" aria-label="Navegación del conductor">
+                <nav class="cn-pill-nav d-none d-md-flex" aria-label="Navegación del conductor">
                     <NavLink class="cn-pill-nav__link" href="/chofer/home" Match="NavLinkMatch.All">
                         <span class="material-symbols-outlined" style="font-size: 18px;">dashboard</span>
                         <span>Cabina</span>
@@ -192,7 +205,7 @@
                 <div class="cn-topbar__right">
                     <NotificacionesBell />
 
-                    <div class="cn-status-pill">
+                    <div class="cn-status-pill d-none d-lg-inline-flex">
                         <span class="cn-pulse-dot"></span>
                         <span>En Servicio</span>
                     </div>
@@ -216,6 +229,21 @@
         <main class="flex-grow-1 d-flex flex-column">
             @Body
         </main>
+
+        <nav class="cn-mobile-bottom-nav cn-mobile-bottom-nav--md" aria-label="Navegación móvil del conductor">
+            <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/home" Match="NavLinkMatch.All">
+                <span class="material-symbols-outlined">navigation</span>
+                <span>Cabina</span>
+            </NavLink>
+            <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/historial" Match="NavLinkMatch.Prefix">
+                <span class="material-symbols-outlined">route</span>
+                <span>Historial</span>
+            </NavLink>
+            <NavLink class="cn-mobile-bottom-nav__item" href="/chofer/perfil" Match="NavLinkMatch.Prefix">
+                <span class="material-symbols-outlined">badge</span>
+                <span>Mi Perfil</span>
+            </NavLink>
+        </nav>
     }
 
     <ToastContainer />

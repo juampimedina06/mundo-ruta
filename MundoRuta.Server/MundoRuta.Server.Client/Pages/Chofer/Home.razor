@@ -23,37 +23,15 @@
             <!-- Mapa Cartográfico Nocturno en Vivo (Leaflet) -->
             <div id="@_mapElementId" class="cn-leaflet-host" aria-label="Mapa operativo en vivo del chofer"></div>
 
-            <!-- Barra flotante superior sobre el mapa -->
+            <!-- Acción superior sobre el mapa -->
             <div class="cn-map-topbar">
-                <div class="cn-map-search">
-                    <span class="material-symbols-outlined" style="color: var(--cn-primary); font-size: 20px;">search</span>
-                    <input type="text"
-                           placeholder="Zona operativa conectada • GPS en línea"
-                           @bind="_zonaBusqueda"
-                           @bind:event="oninput" />
-                </div>
-
-                <div class="cn-map-pills">
-                    <button type="button"
-                            class="cn-map-pill @(_filtroRadar == "todos" ? "cn-map-pill--active" : string.Empty)"
-                            @onclick='() => _filtroRadar = "todos"'>
-                        <span class="material-symbols-outlined" style="font-size: 16px; color: var(--cn-secondary);">local_shipping</span>
-                        <span>Despacho Activo</span>
-                    </button>
-                    <button type="button"
-                            class="cn-map-pill @(_filtroRadar == "centros" ? "cn-map-pill--active" : string.Empty)"
-                            @onclick='() => _filtroRadar = "centros"'>
-                        <span class="material-symbols-outlined" style="font-size: 16px;">warehouse</span>
-                        <span>Nodos de Carga</span>
-                    </button>
-                    <button type="button"
-                            class="cn-map-pill"
-                            @onclick="ConsultarViajeActivoAsync"
-                            disabled="@_cargando">
-                        <span class="material-symbols-outlined" style="font-size: 16px; color: var(--cn-amber);">refresh</span>
-                        <span>@(_cargando ? "Sincronizando..." : "Actualizar estado")</span>
-                    </button>
-                </div>
+                <button type="button"
+                        class="cn-map-pill"
+                        @onclick="ConsultarViajeActivoAsync"
+                        disabled="@_cargando">
+                    <span class="material-symbols-outlined" style="font-size: 16px; color: var(--cn-amber);">refresh</span>
+                    <span>@(_cargando ? "Sincronizando..." : "Actualizar estado")</span>
+                </button>
             </div>
 
             <!-- Indicador de zona / monitoreo -->
@@ -92,20 +70,6 @@
                     </button>
                 </div>
             </div>
-
-            <!-- Barra inferior de telemetría -->
-            <div class="cn-bottom-telemetry">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="cn-pulse-dot cn-pulse-dot--emerald"></span>
-                    <span style="font-size: 12px; font-weight: 600; color: var(--cn-text-white);">Estado de Cabina:</span>
-                    <span style="font-size: 12px; font-weight: 700; color: var(--cn-secondary);">
-                        @(_viajeActivo != null ? $"Viaje #{_viajeActivo.Id} ({EstadosViajeUI.Etiqueta(_viajeActivo.Estado)})" : "Disponible — Esperando asignación")
-                    </span>
-                    <span style="font-size: 11px; color: var(--cn-on-surface-variant);">
-                        • GPS: @(_latitudActual.HasValue && _longitudActual.HasValue ? CalculadorRutaGps.FormatearCoordenadas(_latitudActual, _longitudActual) : (_estadoGpsTexto ?? "Buscando señal..."))
-                    </span>
-                </div>
-            </div>
         </div>
 
         <!-- Panel flotante izquierdo de Cabina -->
@@ -115,9 +79,9 @@
                 <div class="cn-card cn-card--glass p-3 d-flex flex-column gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="cn-avatar-box">
-                            @if (!string.IsNullOrWhiteSpace(_perfil?.FotoPerfil))
+                            @if (!string.IsNullOrWhiteSpace(_perfil?.FotoPerfil) && !_fotoPerfilError)
                             {
-                                <img src="@_perfil.FotoPerfil" alt="Foto del conductor" />
+                                <img src="@_perfil.FotoPerfil" alt="" @onerror="() => _fotoPerfilError = true" />
                             }
                             else
                             {
@@ -292,11 +256,10 @@
 
     private bool _cargando = true;
     private bool _contextoCargado;
+    private bool _fotoPerfilError;
     private ViajeChoferDTO? _viajeActivo;
     private ChoferPerfilDTO? _perfil;
     private List<ChoferViajeHistorialDTO> _historial = new();
-    private string _filtroRadar = "todos";
-    private string _zonaBusqueda = string.Empty;
 
     private string NombreConductor =>
         _perfil != null && !string.IsNullOrWhiteSpace(_perfil.Nombre)
@@ -527,6 +490,7 @@
             if (!perfilResp.Error && perfilResp.Respuesta != null)
             {
                 _perfil = perfilResp.Respuesta;
+                _fotoPerfilError = false;
             }
         }
         catch
