@@ -529,6 +529,42 @@
         }
     }
 
+    function calcularPaddingVista(instancia) {
+        let top = 48;
+        let bottom = 48;
+        let left = 40;
+        let right = 40;
+
+        const contenedor = instancia.map && instancia.map.getContainer ? instancia.map.getContainer() : null;
+        const padre = contenedor ? contenedor.parentElement : null;
+
+        if (contenedor && padre) {
+            const altoMapa = contenedor.offsetHeight || 0;
+            const anchoMapa = contenedor.offsetWidth || 0;
+            const maxPadVertical = Math.max(36, Math.floor(altoMapa * 0.32));
+
+            if (anchoMapa > 0 && anchoMapa < 480) {
+                left = 28;
+                right = 28;
+            }
+
+            const hudSuperior = padre.querySelector(".cn-nav-hud");
+            if (hudSuperior && hudSuperior.offsetHeight > 0) {
+                top = Math.min(maxPadVertical, hudSuperior.offsetHeight + 22);
+            }
+
+            const pillsInferior = padre.querySelector(".cn-nav-bottom-pills");
+            if (pillsInferior && pillsInferior.offsetHeight > 0) {
+                bottom = Math.min(maxPadVertical, pillsInferior.offsetHeight + 22);
+            }
+        }
+
+        return {
+            paddingTopLeft: [left, top],
+            paddingBottomRight: [right, bottom]
+        };
+    }
+
     function ajustarVista(instancia, animar) {
         const puntos = [];
         const fase = obtenerFaseEstado(instancia.estadoTexto);
@@ -554,8 +590,10 @@
 
         if (puntos.length >= 2) {
             const bounds = L.latLngBounds(puntos);
+            const pad = calcularPaddingVista(instancia);
             instancia.map.fitBounds(bounds, {
-                padding: [48, 48],
+                paddingTopLeft: pad.paddingTopLeft,
+                paddingBottomRight: pad.paddingBottomRight,
                 maxZoom: 15,
                 animate: !!animar
             });
@@ -1467,6 +1505,9 @@
                 estadoTexto: opciones ? opciones.estadoTexto : "",
                 resizeObserver: null,
                 intersectionObserver: null,
+                onWindowResize: null,
+                resizeDebounceId: null,
+                tuvoDimensiones: false,
                 timersInvalidacion: [],
                 rafInvalidacion: null
             };
@@ -1479,10 +1520,24 @@
                     return;
                 }
 
+                const esPrimeraMedicion = !instancia.tuvoDimensiones;
+                instancia.tuvoDimensiones = true;
+
                 map.invalidateSize({ animate: false, pan: false });
-                if (reencuadrar && !instancia.usuarioMovioMapa) {
+                if ((reencuadrar || esPrimeraMedicion) && !instancia.usuarioMovioMapa) {
                     ajustarVista(instancia, false);
                 }
+            }
+
+            function programarRefrescoResize(reencuadrar) {
+                refrescarTamano(reencuadrar);
+                if (instancia.resizeDebounceId !== null) {
+                    clearTimeout(instancia.resizeDebounceId);
+                }
+                instancia.resizeDebounceId = setTimeout(function () {
+                    instancia.resizeDebounceId = null;
+                    refrescarTamano(reencuadrar);
+                }, 160);
             }
 
             map.on("dragstart", function () {
@@ -1492,10 +1547,16 @@
 
             if (typeof ResizeObserver !== "undefined") {
                 instancia.resizeObserver = new ResizeObserver(function () {
-                    refrescarTamano(false);
+                    programarRefrescoResize(!instancia.tuvoDimensiones);
                 });
                 instancia.resizeObserver.observe(contenedor);
             }
+
+            instancia.onWindowResize = function () {
+                programarRefrescoResize(true);
+            };
+            window.addEventListener("resize", instancia.onWindowResize, { passive: true });
+            window.addEventListener("orientationchange", instancia.onWindowResize, { passive: true });
 
             if (typeof IntersectionObserver !== "undefined") {
                 instancia.intersectionObserver = new IntersectionObserver(function (entries) {
@@ -1732,6 +1793,17 @@
             if (instancia.rafInvalidacion) {
                 cancelAnimationFrame(instancia.rafInvalidacion);
                 instancia.rafInvalidacion = null;
+            }
+
+            if (instancia.resizeDebounceId !== null) {
+                clearTimeout(instancia.resizeDebounceId);
+                instancia.resizeDebounceId = null;
+            }
+
+            if (instancia.onWindowResize) {
+                window.removeEventListener("resize", instancia.onWindowResize);
+                window.removeEventListener("orientationchange", instancia.onWindowResize);
+                instancia.onWindowResize = null;
             }
 
             if (Array.isArray(instancia.timersInvalidacion)) {

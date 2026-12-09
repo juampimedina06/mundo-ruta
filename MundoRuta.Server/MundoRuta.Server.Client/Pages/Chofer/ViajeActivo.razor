@@ -71,8 +71,8 @@
 
                                 <div class="cn-nav-hud__right d-flex flex-column align-items-end gap-2">
                                     <div class="cn-nav-hud__card cn-nav-hud__status d-flex align-items-center gap-2">
-                                        <div class="text-end">
-                                            <div class="cn-display cn-nav-hud__state">
+                                        <div class="text-end min-w-0">
+                                            <div class="cn-display cn-nav-hud__state text-truncate">
                                                 @EstadosViajeUI.Etiqueta(_viaje.Estado).ToUpperInvariant()
                                             </div>
                                             <span class="cn-label-caps d-none d-sm-block" style="font-size: 9px;">Estado en tiempo real</span>
@@ -83,7 +83,7 @@
                                     <!-- Indicador GPS en HUD -->
                                     <div class="cn-nav-hud__card cn-nav-hud__gps d-flex align-items-center gap-2 py-1 px-2 px-sm-3"
                                          style="font-size: 11.5px; font-weight: 700; @EstiloBordeHudGps">
-                                        <span class="material-symbols-outlined" style="font-size: 16px; color: @ColorIconoHudGps;">@IconoHudGps</span>
+                                        <span class="material-symbols-outlined flex-shrink-0" style="font-size: 16px; color: @ColorIconoHudGps;">@IconoHudGps</span>
                                         <span class="text-truncate" style="color: @ColorTextoHudGps;">@TextoHudGps</span>
                                     </div>
                                 </div>
@@ -94,7 +94,7 @@
 
                             <!-- Telemetría inferior del mapa -->
                             <div class="cn-nav-bottom-pills">
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <div class="cn-nav-bottom-pills__list d-flex align-items-center gap-2 flex-wrap w-100 min-w-0">
                                     <div class="cn-nav-tele-pill cn-nav-tele-pill--route">
                                         <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cn-secondary); flex-shrink: 0;"></span>
                                         <span class="text-truncate">@_viaje.Origen → @_viaje.Destino</span>
@@ -497,6 +497,7 @@
     private readonly string _gpsClave = "cn-viaje-gps-" + Guid.NewGuid().ToString("N")[..8];
     private DotNetObjectReference<ViajeActivo>? _dotNetRef;
     private bool _mapaInicializado;
+    private bool _inicializandoMapa;
     private bool _gpsIniciado;
     private bool _desechado;
     private int _viajeMapaId;
@@ -726,11 +727,12 @@
 
     private async Task InicializarMapaAsync()
     {
-        if (_viaje is null)
+        if (_viaje is null || _inicializandoMapa || _desechado)
         {
             return;
         }
 
+        _inicializandoMapa = true;
         _dotNetRef ??= DotNetObjectReference.Create(this);
 
         object opciones = new
@@ -760,6 +762,10 @@
         }
         catch
         {
+        }
+        finally
+        {
+            _inicializandoMapa = false;
         }
     }
 

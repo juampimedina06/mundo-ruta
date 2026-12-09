@@ -20,11 +20,14 @@
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
+    min-width: 0;
 }
 
 /* Navigation Map Card */
 .cn-nav-map-card {
     position: relative;
+    width: 100%;
+    min-width: 0;
     border-radius: 18px;
     overflow: hidden;
     background: #0a122a;
@@ -119,11 +122,19 @@
     pointer-events: none;
 }
 
+.cn-nav-bottom-pills__list {
+    max-width: 100%;
+    min-width: 0;
+}
+
 .cn-nav-tele-pill {
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     padding: 0.4rem 0.75rem;
     border-radius: 10px;
     background: rgba(7, 13, 30, 0.9);
@@ -418,6 +429,7 @@
     .cn-viaje-grid {
         display: flex;
         flex-direction: column;
+        align-items: stretch;
         gap: 1rem;
     }
 
@@ -428,25 +440,34 @@
     /* En celular: Mapa -> Panel de control y acciones -> Stepper -> Chat */
     .cn-nav-map-card {
         order: 1;
-        min-height: 58dvh;
+        width: 100%;
+        min-width: 0;
+        min-height: 360px;
     }
 
     .cn-viaje-right {
         order: 2;
+        width: 100%;
+        min-width: 0;
     }
 
     .cn-stepper-card {
         order: 3;
+        width: 100%;
+        min-width: 0;
     }
 
     .cn-chat-card {
         order: 4;
+        width: 100%;
+        min-width: 0;
     }
 
     .cn-nav-map-canvas {
-        height: 58dvh;
-        min-height: 390px;
-        max-height: 580px;
+        height: 55vh;
+        height: 55dvh;
+        min-height: 360px;
+        max-height: 540px;
     }
 
     .cn-stepper {
@@ -455,10 +476,14 @@
     }
 
     .cn-step {
+        min-width: 0;
+        overflow: hidden;
         padding: 0.55rem 0.25rem;
     }
 
     .cn-step__label {
+        max-width: 100%;
+        overflow-wrap: break-word;
         font-size: 10px;
         line-height: 1.15;
     }
@@ -471,27 +496,28 @@
     }
 
     .cn-nav-map-card {
-        min-height: 60dvh;
+        min-height: 340px;
         border-radius: 14px;
     }
 
     .cn-nav-map-canvas {
-        height: 60dvh;
-        min-height: 400px;
-        max-height: 560px;
+        height: 56vh;
+        height: 56dvh;
+        min-height: 340px;
+        max-height: 500px;
     }
 
     .cn-nav-hud {
-        top: 0.6rem;
-        left: 0.6rem;
-        right: 0.6rem;
-        gap: 0.45rem;
+        top: 0.55rem;
+        left: 0.55rem;
+        right: 0.55rem;
+        gap: 0.4rem;
         flex-direction: column;
         align-items: stretch;
     }
 
     .cn-nav-hud__card {
-        padding: 0.5rem 0.7rem;
+        padding: 0.45rem 0.65rem;
         border-radius: 11px;
     }
 
@@ -518,25 +544,35 @@
         align-items: center !important;
         justify-content: space-between;
         gap: 0.4rem !important;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .cn-nav-hud__status {
+        min-width: 0;
+        flex: 0 1 auto;
     }
 
     .cn-nav-hud__state {
-        font-size: 12px;
+        font-size: 11.5px;
     }
 
     .cn-nav-hud__gps {
+        min-width: 0;
+        flex: 0 1 auto;
         max-width: 58%;
+        overflow: hidden;
         font-size: 10.5px !important;
     }
 
     .cn-nav-bottom-pills {
-        bottom: 0.6rem;
-        left: 0.6rem;
-        right: 0.6rem;
+        bottom: 0.55rem;
+        left: 0.55rem;
+        right: 0.55rem;
     }
 
     .cn-nav-tele-pill {
-        padding: 0.32rem 0.6rem;
+        padding: 0.3rem 0.55rem;
         font-size: 11px;
         border-radius: 8px;
     }
@@ -598,5 +634,32 @@
 
     .cn-chat-send-label {
         display: none;
+    }
+}
+
+@media (max-width: 420px) {
+    .cn-stepper {
+        gap: 0.25rem;
+    }
+
+    .cn-step {
+        padding: 0.45rem 0.15rem;
+    }
+
+    .cn-step__label {
+        font-size: 8.5px;
+    }
+}
+
+@media (max-width: 991px) and (max-height: 500px) {
+    .cn-nav-map-card {
+        min-height: 260px;
+    }
+
+    .cn-nav-map-canvas {
+        height: 68vh;
+        height: 68dvh;
+        min-height: 260px;
+        max-height: 360px;
     }
 }

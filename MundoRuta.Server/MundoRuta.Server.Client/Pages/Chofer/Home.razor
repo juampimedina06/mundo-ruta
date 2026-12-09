@@ -247,6 +247,7 @@
     private readonly string _gpsClave = "cn-home-gps-" + Guid.NewGuid().ToString("N")[..8];
     private DotNetObjectReference<Home>? _dotNetRef;
     private bool _mapaInicializado;
+    private bool _inicializandoMapa;
     private bool _gpsIniciado;
     private bool _desechado;
     private int? _viajeMapeadoId;
@@ -331,6 +332,12 @@
 
     private async Task InicializarMapaAsync()
     {
+        if (_inicializandoMapa || _desechado)
+        {
+            return;
+        }
+
+        _inicializandoMapa = true;
         _dotNetRef ??= DotNetObjectReference.Create(this);
 
         object opciones = new
@@ -356,6 +363,10 @@
         }
         catch
         {
+        }
+        finally
+        {
+            _inicializandoMapa = false;
         }
     }
 
