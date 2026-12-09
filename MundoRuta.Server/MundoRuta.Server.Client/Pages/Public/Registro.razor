@@ -187,63 +187,71 @@
                     }
                 </div>
 
-                <!-- Contraseña -->
-                <div class="mr-field mt-2">
-                    <div class="mr-field__header">
-                        <label class="mr-field__label" for="reg-password">
-                            Contraseña <span class="mr-field__req">*</span>
-                        </label>
-                        <span class="mr-field__hint">Mínimo 6 caracteres</span>
-                    </div>
-                    <div class="mr-input-box">
-                        <span class="material-symbols-outlined mr-input-icon">lock</span>
-                        <input id="reg-password"
-                               class="mr-input mr-input--toggle"
-                               type="@(_mostrarPassword ? "text" : "password")"
-                               autocomplete="new-password"
-                               placeholder="Crea una clave segura"
-                               @bind="_modelo.Password"
-                               @bind:event="oninput" />
-                        <button type="button"
-                                class="mr-toggle-btn"
-                                @onclick="() => _mostrarPassword = !_mostrarPassword"
-                                title="@(_mostrarPassword ? "Ocultar contraseña" : "Mostrar contraseña")"
-                                tabindex="-1">
-                            <span class="material-symbols-outlined">@(_mostrarPassword ? "visibility_off" : "visibility")</span>
-                        </button>
-                    </div>
-
-                    <!-- Indicador de Fortaleza -->
-                    <div class="mr-strength">
-                        <div class="mr-strength__bars">
-                            <div class="mr-strength__bar @(NivelFortaleza >= 1 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
-                            <div class="mr-strength__bar @(NivelFortaleza >= 2 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
-                            <div class="mr-strength__bar @(NivelFortaleza >= 3 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
+                <!-- Contraseñas en 2 columnas -->
+                <div class="mr-form-grid">
+                    <!-- Contraseña -->
+                    <div class="mr-field">
+                        <div class="mr-field__header">
+                            <label class="mr-field__label" for="reg-password">
+                                Contraseña <span class="mr-field__req">*</span>
+                            </label>
+                            <span class="mr-field__hint">Mín. 6 caract.</span>
                         </div>
-                        <span class="mr-strength__label @ClaseFortaleza">@EtiquetaFortaleza</span>
-                    </div>
-                </div>
+                        <div class="mr-input-box">
+                            <span class="material-symbols-outlined mr-input-icon">lock</span>
+                            <input id="reg-password"
+                                   class="mr-input mr-input--toggle"
+                                   type="@(_mostrarPassword ? "text" : "password")"
+                                   autocomplete="new-password"
+                                   placeholder="Creá una clave"
+                                   @bind="_modelo.Password"
+                                   @bind:event="oninput" />
+                            <button type="button"
+                                    class="mr-toggle-btn"
+                                    @onclick="() => _mostrarPassword = !_mostrarPassword"
+                                    title="@(_mostrarPassword ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                    tabindex="-1">
+                                <span class="material-symbols-outlined">@(_mostrarPassword ? "visibility_off" : "visibility")</span>
+                            </button>
+                        </div>
 
-                <!-- Confirmar Contraseña -->
-                <div class="mr-field mt-2">
-                    <label class="mr-field__label" for="reg-confirmar">
-                        Confirmar Contraseña <span class="mr-field__req">*</span>
-                    </label>
-                    <div class="mr-input-box">
-                        <span class="material-symbols-outlined mr-input-icon">gpp_maybe</span>
-                        <input id="reg-confirmar"
-                               class="mr-input mr-input--toggle"
-                               type="@(_mostrarConfirmar ? "text" : "password")"
-                               autocomplete="new-password"
-                               placeholder="Repite tu contraseña"
-                               @bind="_modelo.ConfirmarPassword" />
-                        <button type="button"
-                                class="mr-toggle-btn"
-                                @onclick="() => _mostrarConfirmar = !_mostrarConfirmar"
-                                title="@(_mostrarConfirmar ? "Ocultar contraseña" : "Mostrar contraseña")"
-                                tabindex="-1">
-                            <span class="material-symbols-outlined">@(_mostrarConfirmar ? "visibility_off" : "visibility")</span>
-                        </button>
+                        @if (!string.IsNullOrEmpty(_modelo.Password))
+                        {
+                            <!-- Indicador de Fortaleza -->
+                            <div class="mr-strength">
+                                <div class="mr-strength__bars">
+                                    <div class="mr-strength__bar @(NivelFortaleza >= 1 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
+                                    <div class="mr-strength__bar @(NivelFortaleza >= 2 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
+                                    <div class="mr-strength__bar @(NivelFortaleza >= 3 ? "mr-strength__bar--active " + ClaseFortaleza : "")"></div>
+                                </div>
+                                <span class="mr-strength__label @ClaseFortaleza">@EtiquetaFortaleza</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Confirmar Contraseña -->
+                    <div class="mr-field">
+                        <div class="mr-field__header">
+                            <label class="mr-field__label" for="reg-confirmar">
+                                Confirmar Contraseña <span class="mr-field__req">*</span>
+                            </label>
+                        </div>
+                        <div class="mr-input-box">
+                            <span class="material-symbols-outlined mr-input-icon">gpp_maybe</span>
+                            <input id="reg-confirmar"
+                                   class="mr-input mr-input--toggle"
+                                   type="@(_mostrarConfirmar ? "text" : "password")"
+                                   autocomplete="new-password"
+                                   placeholder="Repetí tu contraseña"
+                                   @bind="_modelo.ConfirmarPassword" />
+                            <button type="button"
+                                    class="mr-toggle-btn"
+                                    @onclick="() => _mostrarConfirmar = !_mostrarConfirmar"
+                                    title="@(_mostrarConfirmar ? "Ocultar contraseña" : "Mostrar contraseña")"
+                                    tabindex="-1">
+                                <span class="material-symbols-outlined">@(_mostrarConfirmar ? "visibility_off" : "visibility")</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -375,8 +383,14 @@
 
     private string ObtenerLoginUrl()
     {
-        string registrado = _esPrestador ? "2" : "1";
-        return ObtenerLoginUrl(registrado);
+        string redirect = ObtenerRedirectValido(RedirectUrl);
+
+        if (string.IsNullOrEmpty(redirect))
+        {
+            return "/login";
+        }
+
+        return "/login?redirect=" + Uri.EscapeDataString(redirect);
     }
 
     private string ObtenerLoginUrl(string registrado)

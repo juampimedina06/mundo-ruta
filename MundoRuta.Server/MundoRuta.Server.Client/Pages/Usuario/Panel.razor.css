@@ -50,47 +50,6 @@
 }
 
 /* --------------------------------------------------------------------------
-   Top Operational Context Strip
-   -------------------------------------------------------------------------- */
-
-.mr-u-topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 1.25rem;
-}
-
-.mr-u-topbar__left {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.mr-u-context-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.3rem 0.75rem;
-    border-radius: 9999px;
-    background-color: #dce9ff;
-    color: #0e1c2f;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 14px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.mr-u-context-pill__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    background-color: #006c50;
-}
-
-/* --------------------------------------------------------------------------
    Hero Section with Personalized Greeting
    -------------------------------------------------------------------------- */
 
