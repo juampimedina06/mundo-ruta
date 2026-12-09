@@ -1,0 +1,201 @@
+/* ==========================================================================
+   Pantalla NotFound (/not-found) — Mundo Ruta
+   Rediseño exclusivamente visual mediante CSS aislado
+   Paleta: Navy #0B1F3A + Azul #1D4ED8 + Blanco + Celeste suave
+   Escala tipográfica original preservada al 100%
+   ========================================================================== */
+
+.mr-page {
+    position: relative;
+    overflow-x: clip;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 140px);
+    padding: 3rem 0 4rem;
+    background: linear-gradient(180deg, #eef5fe 0%, #f4f8fe 48%, #edf4fd 100%);
+}
+
+/* Ondas celestes suaves coherentes con Login, Registro y Acceso Denegado */
+.mr-page::before,
+.mr-page::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+    background-repeat: no-repeat;
+}
+
+.mr-page::before {
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 420px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 420' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='nfw1' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23dbeafe' stop-opacity='0.06'/%3E%3Cstop offset='58%25' stop-color='%23bfdbfe' stop-opacity='0.34'/%3E%3Cstop offset='100%25' stop-color='%2393c5fd' stop-opacity='0.42'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M860,420 C1030,305 1225,195 1440,65 L1440,420 Z' fill='url(%23nfw1)'/%3E%3C/svg%3E");
+    background-position: top right;
+    background-size: 100% 100%;
+}
+
+.mr-page::after {
+    bottom: 0;
+    left: 0;
+    width: 52%;
+    max-width: 700px;
+    height: 210px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 210' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='nfw2' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2393c5fd' stop-opacity='0.32'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe' stop-opacity='0.04'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,62 C180,92 360,150 580,210 L0,210 Z' fill='url(%23nfw2)'/%3E%3C/svg%3E");
+    background-position: bottom left;
+    background-size: 100% 100%;
+}
+
+.mr-container {
+    position: relative;
+    z-index: 1;
+}
+
+/* Tarjeta principal con detalle visual 404 enmarcado suavemente detrás del ícono */
+.mr-card {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 2.5rem 2.25rem 2.25rem;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='88' viewBox='0 0 260 88' fill='none'%3E%3Cg stroke='%23d6e6fb' stroke-width='10.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M58 14 L24 56 H70'/%3E%3Cpath d='M58 14 V74'/%3E%3Cpath d='M224 14 L190 56 H236'/%3E%3Cpath d='M224 14 V74'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center 34px;
+    background-size: 260px 88px;
+    border-radius: 20px;
+    border: 1px solid #d4e2f4;
+    border-top: 3px solid #0b1f3a;
+    box-shadow: 0 24px 48px -24px rgba(11, 31, 58, 0.22), 0 4px 12px -4px rgba(11, 31, 58, 0.05);
+}
+
+.mr-card:hover {
+    border-color: #d4e2f4;
+    border-top-color: #0b1f3a;
+}
+
+/* Título principal (tamaño tipográfico original intacto) */
+.mr-card__title {
+    margin: 0 0 1.25rem;
+    color: #0b1f3a;
+    font-family: 'Plus Jakarta Sans', var(--mr-fuente-titulos), sans-serif;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+/* Ícono 404 (lupa con signo de interrogación en azul marino) en círculo celeste suave */
+.mr-card__title::before {
+    content: "";
+    display: block;
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 1.25rem;
+    border-radius: 9999px;
+    background-color: #dbeafe;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24' fill='none' stroke='%230b1f3a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3Cpath d='M9.3 8.6C9.3 7.5 10.1 6.9 11.1 6.9C12.1 6.9 12.8 7.6 12.8 8.6C12.8 9.6 11.9 10.1 11.3 10.5C11.1 10.7 11 11.0 11 11.5'/%3E%3Ccircle cx='11' cy='14.4' r='0.95' fill='%230b1f3a' stroke='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 36px 36px;
+    border: 1px solid #bfdbfe;
+    box-shadow: 0 0 0 6px rgba(219, 234, 254, 0.45);
+}
+
+.mr-card__title::after {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 3px;
+    margin: 0.8rem auto 0;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+}
+
+/* Mensaje descriptivo dentro de contenedor discreto en celeste suave */
+.mr-muted {
+    margin: 0 0 1.75rem;
+    padding: 0.95rem 1.2rem;
+    border-radius: 12px;
+    background-color: #f4f8ff;
+    border: 1px solid #dbe6f5;
+    color: #334155;
+    font-family: 'Inter', var(--mr-fuente-cuerpo), sans-serif;
+    line-height: 1.55;
+}
+
+/* Botón «Volver al inicio» (tamaño tipográfico original intacto) */
+.mr-card .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.72rem 1.7rem;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #0b1f3a 0%, #16345e 100%);
+    border-color: #0b1f3a;
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', var(--mr-fuente-titulos), sans-serif;
+    font-weight: 700;
+    box-shadow: 0 10px 20px -10px rgba(11, 31, 58, 0.52);
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mr-card .btn-primary:hover,
+.mr-card .btn-primary:focus-visible,
+.mr-card .btn-primary:active {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 24px -10px rgba(29, 78, 216, 0.56);
+    outline: none;
+}
+
+/* Responsive Tablet y Celular */
+@media (max-width: 768px) {
+    .mr-page {
+        padding: 2.25rem 0 3.25rem;
+    }
+
+    .mr-card {
+        padding: 2.25rem 1.75rem 2rem;
+        background-position: center 30px;
+    }
+}
+
+@media (max-width: 576px) {
+    .mr-page {
+        padding: 1.5rem 0 2.75rem;
+        min-height: calc(100vh - 120px);
+    }
+
+    .mr-page::before {
+        height: 220px;
+        opacity: 0.6;
+    }
+
+    .mr-page::after {
+        display: none;
+    }
+
+    .mr-card {
+        padding: 2rem 1.25rem 1.75rem;
+        border-radius: 16px;
+        background-position: center 28px;
+        background-size: 236px 80px;
+    }
+
+    .mr-card__title::before {
+        width: 72px;
+        height: 72px;
+        margin-bottom: 1.1rem;
+        background-size: 34px 34px;
+    }
+
+    .mr-muted {
+        padding: 0.85rem 1rem;
+        margin-bottom: 1.45rem;
+    }
+
+    .mr-card .btn-primary {
+        width: 100%;
+    }
+}

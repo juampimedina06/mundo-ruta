@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Pantalla Servicios (/servicios) — Mundo Ruta
+   Estilos aislados en paleta azul navy #0B1F3A + azul #1D4ED8
+   ========================================================================== */
+
+.mr-servicios-page {
+    position: relative;
+    overflow-x: clip;
+    background: linear-gradient(180deg, #f3f8ff 0%, #f6f8fb 240px, #f6f8fb 100%);
+    padding: 2.5rem 0 4.25rem;
+    min-height: calc(100vh - 140px);
+}
+
+/* Fondo azul muy claro con ondas suaves en la cabecera */
+.mr-servicios-page::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 290px;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 290' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='w1' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23dbeafe' stop-opacity='0.15'/%3E%3Cstop offset='60%25' stop-color='%23bfdbfe' stop-opacity='0.48'/%3E%3Cstop offset='100%25' stop-color='%2393c5fd' stop-opacity='0.52'/%3E%3C/linearGradient%3E%3ClinearGradient id='w2' x1='10%25' y1='100%25' x2='100%25' y2='10%25'%3E%3Cstop offset='0%25' stop-color='%23eff6ff' stop-opacity='0.05'/%3E%3Cstop offset='55%25' stop-color='%23dbeafe' stop-opacity='0.52'/%3E%3Cstop offset='100%25' stop-color='%23bfdbfe' stop-opacity='0.65'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M520,290 C690,225 840,210 1015,155 C1185,102 1315,50 1440,0 L1440,198 C1310,215 1175,248 1010,262 C835,277 675,288 520,290 Z' fill='url(%23w1)'/%3E%3Cpath d='M740,290 C895,220 1045,232 1205,158 C1310,110 1385,55 1440,24 L1440,228 C1330,248 1190,265 1020,278 C910,286 815,290 740,290 Z' fill='url(%23w2)'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: top right;
+    background-size: 100% 100%;
+}
+
+.mr-servicios-page > .mr-container {
+    position: relative;
+    z-index: 1;
+}
+
+.mr-servicios-page ::deep .mr-page-header {
+    position: relative;
+    margin-bottom: 2.25rem;
+    padding: 0.75rem 0 1.25rem;
+    border-bottom: none;
+}
+
+.mr-servicios-page ::deep .mr-page-header__info {
+    position: relative;
+    z-index: 1;
+}
+
+.mr-servicios-page ::deep .mr-page-header h1 {
+    font-family: 'Plus Jakarta Sans', var(--mr-fuente-titulos), sans-serif;
+    font-size: clamp(2rem, 3.3vw, 2.55rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: #0b1f3a;
+}
+
+/* Línea azul corta debajo del título */
+.mr-servicios-page ::deep .mr-page-header h1::after {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 4px;
+    margin-top: 0.65rem;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+}
+
+.mr-servicios-page ::deep .mr-page-header .mr-muted {
+    margin: 0.85rem 0 0;
+    font-family: 'Inter', var(--mr-fuente-cuerpo), sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #475569;
+    max-width: 38rem;
+}
+
+/* Ilustración sutil a la derecha: ruta punteada, marcador de ubicación y camión */
+.mr-servicios-page ::deep .mr-page-header::after {
+    content: "";
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-48%);
+    width: 340px;
+    height: 100px;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 104' fill='none'%3E%3Cpath d='M10 78 C38 60 62 60 88 72 C118 85 142 78 168 58 C192 40 218 42 248 64' stroke='%2393c5fd' stroke-width='2' stroke-linecap='round' stroke-dasharray='5 6'/%3E%3Cpath d='M68 22 C59.7 22 53 28.5 53 36.6 C53 47.4 68 62 68 62 C68 62 83 47.4 83 36.6 C83 28.5 76.3 22 68 22 Z' fill='%232563eb'/%3E%3Ccircle cx='68' cy='36' r='5' fill='%23ffffff'/%3E%3Crect x='254' y='24' width='56' height='38' rx='4' fill='%23eff6ff' fill-opacity='0.85' stroke='%232563eb' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M310 35 H329 C332.2 35 334.8 36.8 336.2 39.6 L343.2 51.2 C343.8 52.4 344 53.7 344 55 V62 H310 Z' fill='%23eff6ff' fill-opacity='0.85' stroke='%232563eb' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M316 41 H328.5 L334 50 H316 Z' fill='%23dbeafe' stroke='%232563eb' stroke-width='2' stroke-linejoin='round'/%3E%3Cline x1='248' y1='62' x2='346' y2='62' stroke='%232563eb' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='274' cy='66' r='7.5' fill='%23f6f8fb' stroke='%232563eb' stroke-width='2.4'/%3E%3Ccircle cx='274' cy='66' r='2.2' fill='%232563eb'/%3E%3Ccircle cx='327' cy='66' r='7.5' fill='%23f6f8fb' stroke='%232563eb' stroke-width='2.4'/%3E%3Ccircle cx='327' cy='66' r='2.2' fill='%232563eb'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: contain;
+}
+
+@media (min-width: 768px) {
+    .mr-servicios-page ::deep .mr-page-header {
+        padding-right: 250px;
+    }
+
+    .mr-servicios-page ::deep .mr-page-header::after {
+        display: block;
+        width: 235px;
+        height: 76px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mr-servicios-page ::deep .mr-page-header {
+        padding-right: 360px;
+    }
+
+    .mr-servicios-page ::deep .mr-page-header::after {
+        width: 340px;
+        height: 100px;
+    }
+}
+
+/* Grilla adaptable: 1 col móvil, 2 cols tablet, 4 cols en una sola fila en escritorio */
+.mr-servicios-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+}
+
+@media (min-width: 640px) {
+    .mr-servicios-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+@media (min-width: 1140px) {
+    .mr-servicios-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+/* Tarjetas fotográficas con degradado oscuro para legibilidad */
+.mr-servicio-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 310px;
+    padding: 7.5rem 1.35rem 1.45rem;
+    border-radius: 16px;
+    border: 1px solid rgba(11, 31, 58, 0.14);
+    background-color: #0b1f3a;
+    box-shadow: 0 12px 26px -14px rgba(11, 31, 58, 0.34);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+@media (min-width: 640px) {
+    .mr-servicio-card {
+        min-height: 360px;
+        padding: 9.25rem 1.4rem 1.5rem;
+    }
+}
+
+@media (min-width: 1140px) {
+    .mr-servicio-card {
+        min-height: 410px;
+        padding: 11rem 1.4rem 1.55rem;
+    }
+}
+
+.mr-servicio-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(37, 99, 235, 0.5);
+    box-shadow: 0 22px 38px -16px rgba(11, 31, 58, 0.48);
+}
+
+.mr-servicio-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center 30%;
+    background-repeat: no-repeat;
+    z-index: 0;
+    transition: transform 0.45s ease;
+}
+
+.mr-servicio-card:hover::before {
+    transform: scale(1.05);
+}
+
+.mr-servicio-card--fletes::before {
+    background-image: url('/img/servicio-fletes-mudanzas.jpg');
+}
+
+.mr-servicio-card--carga::before {
+    background-image: url('/img/servicio-transporte-carga.jpg');
+}
+
+.mr-servicio-card--programados::before {
+    background-image: url('/img/servicio-envios-programados.jpg');
+}
+
+.mr-servicio-card--empresas::before {
+    background-image: url('/img/servicio-empresas.jpg');
+}
+
+.mr-servicio-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(11, 31, 58, 0.14) 0%,
+        rgba(11, 31, 58, 0.44) 36%,
+        rgba(11, 31, 58, 0.88) 66%,
+        rgba(11, 31, 58, 0.96) 100%
+    );
+}
+
+.mr-servicio-card > * {
+    position: relative;
+    z-index: 2;
+}
+
+.mr-servicio-card .mr-card__title {
+    margin: 0 0 0.6rem;
+    font-family: 'Plus Jakarta Sans', var(--mr-fuente-titulos), sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    text-shadow: 0 1px 10px rgba(11, 31, 58, 0.45);
+}
+
+.mr-servicio-card .mr-muted {
+    margin: 0 0 1.45rem;
+    font-family: 'Inter', var(--mr-fuente-cuerpo), sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: rgba(241, 245, 249, 0.92);
+    text-shadow: 0 1px 6px rgba(11, 31, 58, 0.35);
+}
+
+/* Botón «Solicitar» */
+.mr-servicio-card__btn {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.7rem 1.2rem;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', var(--mr-fuente-titulos), sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    box-shadow: 0 8px 18px -8px rgba(29, 78, 216, 0.6);
+    transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.mr-servicio-card__btn:hover,
+.mr-servicio-card__btn:focus-visible {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    border-color: rgba(255, 255, 255, 0.36);
+    color: #ffffff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 22px -8px rgba(29, 78, 216, 0.72);
+}
+
+/* Pie de consulta */
+.mr-servicios-footer {
+    margin-top: 2.25rem !important;
+    padding: 1.15rem 1.5rem;
+    border-radius: 12px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px -6px rgba(11, 31, 58, 0.08);
+    font-family: 'Inter', var(--mr-fuente-cuerpo), sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #475569;
+    text-align: center;
+}
+
+.mr-servicios-footer a {
+    font-weight: 700;
+    color: #1d4ed8;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.15s ease;
+}
+
+.mr-servicios-footer a:hover {
+    color: #0b1f3a;
+}
+
+@media (max-width: 639px) {
+    .mr-servicios-page {
+        padding: 1.75rem 0 3rem;
+    }
+
+    .mr-servicios-page::before {
+        height: 190px;
+        opacity: 0.7;
+    }
+
+    .mr-servicios-page ::deep .mr-page-header {
+        margin-bottom: 1.5rem;
+        padding: 0.25rem 0 0.75rem;
+    }
+
+    .mr-servicios-footer {
+        padding: 1rem 1.15rem;
+        font-size: 0.9rem;
+    }
+}
