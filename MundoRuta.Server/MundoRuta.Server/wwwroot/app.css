@@ -578,9 +578,17 @@ a:hover {
 
 .mr-tabla {
     width: 100%;
+    min-width: 640px;
     border-collapse: collapse;
     font-size: .875rem;
     text-align: left;
+}
+
+@media (max-width: 640px) {
+    .mr-tabla th,
+    .mr-tabla td {
+        padding: .65rem .75rem;
+    }
 }
 
 .mr-tabla th {

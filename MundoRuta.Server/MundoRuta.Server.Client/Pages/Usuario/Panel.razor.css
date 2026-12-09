@@ -696,6 +696,7 @@
 
 .mr-u-table {
     width: 100%;
+    min-width: 760px;
     text-align: left;
     border-collapse: collapse;
 }

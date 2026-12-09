@@ -1,59 +1,34 @@
 <footer class="mr-footer">
-    <div class="mr-footer__container">
-        <div class="mr-footer__grid">
-            <div class="mr-footer__brand-col">
-                <div class="mr-footer__brand">
-                    <img src="/img/logo-mr.png" alt="Mundo Ruta" class="mr-footer__logo-img" />
-                    <span class="mr-footer__brand-name">Mundo Ruta</span>
-                </div>
-                <p class="mr-footer__desc">
-                    Plataforma tecnológica de gestión de carga y despacho en tiempo real. Conectamos transportistas y empresas con eficiencia y transparencia operativa.
-                </p>
-                <div class="mr-footer__status-wrap">
-                    <span class="mr-footer__status-pill">
-                        <span class="mr-footer__status-dot"></span>
-                        Red de Cobertura Activa
-                    </span>
-                </div>
-            </div>
-
-            <div class="mr-footer__col">
-                <h4 class="mr-footer__heading">Navegación</h4>
-                <ul class="mr-footer__list">
-                    <li><a href="/">Inicio</a></li>
-                    <li><a href="/prestadores">Prestadores Aprobados</a></li>
-                    <li><a href="/servicios">Catálogo de Servicios</a></li>
-                    <li><a href="/usuario/solicitar">Solicitar un Viaje</a></li>
-                </ul>
-            </div>
-
-            <div class="mr-footer__col">
-                <h4 class="mr-footer__heading">Cómo Funciona</h4>
-                <ul class="mr-footer__list">
-                    <li><a href="/#como-funciona">1. Publicá tu solicitud</a></li>
-                    <li><a href="/#como-funciona">2. Recibí ofertas y contraofertas</a></li>
-                    <li><a href="/#como-funciona">3. Seguimiento y validación con DNI</a></li>
-                    <li><a href="/#servicios">Categorías de Fletes</a></li>
-                </ul>
-            </div>
-
-            <div class="mr-footer__col">
-                <h4 class="mr-footer__heading">Acceso a Cuentas</h4>
-                <ul class="mr-footer__list">
-                    <li><a href="/login">Iniciar Sesión</a></li>
-                    <li><a href="/registro">Registrarse como Pasajero</a></li>
-                    <li><a href="/registro">Registrarse como Prestador</a></li>
-                </ul>
-            </div>
+    <div class="mr-container mr-footer__inner">
+        <div class="mr-footer__columna">
+            <h2>Mundo Ruta</h2>
+            <ul>
+                <li><a href="/">Inicio</a></li>
+                <li><a href="/servicios">Servicios</a></li>
+                <li><a href="/prestadores">Prestadores</a></li>
+            </ul>
         </div>
 
-        <div class="mr-footer__bottom">
-            <p class="mr-footer__copyright">© @DateTime.Now.Year Mundo Ruta — Plataforma de Fletes y Transporte de Cargas.</p>
-            <div class="mr-footer__legal">
-                <a href="/prestadores">Prestadores</a>
-                <a href="/servicios">Servicios</a>
-                <a href="/login">Ingresar</a>
-            </div>
+        <div class="mr-footer__columna">
+            <h2>Tu cuenta</h2>
+            <ul>
+                <li><a href="/login">Iniciar sesión</a></li>
+                <li><a href="/registro">Registrarse</a></li>
+            </ul>
+        </div>
+
+        <div class="mr-footer__columna mr-footer__columna--contacto">
+            <h2>Contacto</h2>
+            <ul>
+                <li><a href="mailto:contacto@mundoruta.com">contacto@mundoruta.com</a></li>
+                <li><span>Buenos Aires, Argentina</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="mr-footer__bottom">
+        <div class="mr-container mr-footer__bottom-inner">
+            <span>© @DateTime.Now.Year Mundo Ruta. Todos los derechos reservados.</span>
         </div>
     </div>
 </footer>

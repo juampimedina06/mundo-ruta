@@ -179,6 +179,8 @@
 
     private static NavLinkMatch ObtenerCoincidencia(string href)
     {
-        return href == "/" ? NavLinkMatch.All : NavLinkMatch.Prefix;
+        return href == "/" || href == "/usuario" || href == "/prestador"
+            ? NavLinkMatch.All
+            : NavLinkMatch.Prefix;
     }
 }

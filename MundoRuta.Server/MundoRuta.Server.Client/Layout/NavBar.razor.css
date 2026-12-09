@@ -3,9 +3,7 @@
     top: 0;
     z-index: 1100;
     width: 100%;
-    background-color: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background-color: #ffffff;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     border-bottom: 1px solid #e2e8f0;
 }
@@ -399,4 +397,18 @@
         order: 3;
         margin-left: 0;
     }
+}
+@media (min-width: 992px) and (max-width: 1199px) {
+    .mr-navbar__inner {
+        gap: 1rem;
+    }
+
+    .mr-navbar__nav,
+    .mr-navbar__nav--abierto {
+        gap: 1rem;
+    }
+
+        .mr-navbar__nav ::deep .mr-navbar__link {
+            font-size: .9rem;
+        }
 }
